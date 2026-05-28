@@ -1,0 +1,4034 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<!-- ================================================================
+     DADOS DE DEMONSTRAÇÃO — PORTFÓLIO PÚBLICO
+     CPFs, nomes, estabelecimentos, coordenadas e telefones são
+     sintéticos. Sanitizado em conformidade com LGPD art.5,XI / art.12
+     ================================================================ -->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DISAF">
+<meta name="theme-color" content="#1A5C2A" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F3D1A" media="(prefers-color-scheme: dark)">
+<meta name="format-detection" content="telephone=no">
+<!-- color-scheme controlado dinamicamente via CSS (light por padrão, dark com body.dark) -->
+<title>DISAF · Controle de Atendimentos</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ── Paleta — modo claro ─────────────────────────────────────── */
+:root {
+  --green:#1A5C2A; --green-d:#0F3D1A; --green-l:#EAF3DE; --green-b:#9FD1B3;
+  --amber:#854F0B; --amber-l:#FAEEDA;
+  --blue:#185FA5;  --blue-l:#E6F1FB;
+  --purple:#534AB7;--purple-l:#EEEDFE;
+  --gray:#5F5E5A;  --gray-l:#F1EFE8;
+  --red:#A32D2D;   --red-l:#FCEBEB;
+  --border:#DDD9CC; --bg:#F5F3EE; --card:#FFFFFF;
+  --text:#1A1915;  --muted:#696760; --hint:#9E9D98;
+  --r:8px; --rl:12px;
+  /* Cores de texto para badges/stats */
+  --green-text:#1A5C2A; --amber-text:#854F0B; --blue-text:#185FA5;
+  --red-text:#A32D2D; --purple-text:#534AB7; --gray-text:#5F5E5A;
+}
+/* Esquema de cor do navegador (controles nativos: checkbox, time, date, etc.)
+   Compatível com iOS Safari antigo — sem :has() ou CSS moderno */
+html, body { color-scheme: light; }
+body.dark { color-scheme: dark; }
+/* ── Modo escuro ────────────────────────────────────────────── */
+body.dark {
+  --border:#37362F; --bg:#141410; --card:#1E1D18;
+  --text:#E8E6DF;  --muted:#9B9A94; --hint:#6A6960;
+  --green-l:#1A3020; --green-b:#2A5040;
+  --amber-l:#2D2010; --blue-l:#10203A;
+  --red-l:#2D1010;   --gray-l:#252520; --purple-l:#1A1830;
+  /* Texto legível em fundo escuro */
+  --green-text:#9FD1B3; --amber-text:#FAC775; --blue-text:#85B7EB;
+  --red-text:#F09595;  --purple-text:#AFA9EC; --gray-text:#B4B2A9;
+}
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+button,a,[role=button],.btn,.nb,.ibtn,.rbn,.asitem { touch-action:manipulation; }
+body {
+  font-family:'IBM Plex Sans',system-ui,sans-serif;
+  background:var(--bg); color:var(--text);
+  min-height:100vh; min-height:100dvh; font-size:14px; line-height:1.55;
+  transition:background .25s,color .25s;
+  -webkit-text-size-adjust:100%; text-size-adjust:100%;
+}
+/* ── Layout ─────────────────────────────────────────────────── */
+.wrap  { max-width:1160px; margin:0 auto; padding:18px 18px 40px; padding-left:max(18px,env(safe-area-inset-left)); padding-right:max(18px,env(safe-area-inset-right)); padding-bottom:max(40px,calc(env(safe-area-inset-bottom) + 16px)); }
+.shell { border-radius:var(--rl); box-shadow:0 2px 20px rgba(0,0,0,.12); overflow:hidden; }
+/* ── Header ─────────────────────────────────────────────────── */
+.hdr { background:var(--green); padding:14px 20px; padding-top:max(14px,env(safe-area-inset-top)); display:flex; align-items:center; gap:13px; }
+.hdr-icon  { background:rgba(255,255,255,.18); border-radius:8px; padding:7px 9px; font-size:22px; line-height:1; flex-shrink:0; }
+.hdr-title { color:#fff; font-weight:600; font-size:15px; line-height:1.3; }
+.hdr-sub   { color:rgba(255,255,255,.70); font-size:12px; }
+.hdr-right { margin-left:auto; text-align:right; display:flex; align-items:center; gap:10px; }
+.hdr-date  { color:rgba(255,255,255,.55); font-size:12px; }
+.hdr-sync  { font-size:11px; transition:color .3s; }
+.dark-btn  { background:rgba(255,255,255,.18); border:none; border-radius:20px; color:#fff; padding:5px 11px; cursor:pointer; font-size:13px; font-family:inherit; }
+.dark-btn:hover { background:rgba(255,255,255,.28); }
+/* ── Nav ────────────────────────────────────────────────────── */
+nav { display:flex; background:var(--card); border-bottom:1px solid var(--border); padding:0 14px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+nav::-webkit-scrollbar { display:none; }
+.nb { padding:12px 13px; min-height:46px; background:none; border:none; border-bottom:2px solid transparent; color:var(--muted); cursor:pointer; font-size:13px; font-family:inherit; font-weight:400; white-space:nowrap; transition:color .15s,border-color .15s; display:flex; align-items:center; gap:6px; user-select:none; }
+.nb:hover  { color:var(--text); }
+.nb.active { color:var(--green); font-weight:500; border-bottom-color:var(--green); }
+body.dark .nb { color:var(--muted); }
+body.dark .nb:hover { color:var(--text); }
+body.dark .nb.active { color:var(--green-text); border-bottom-color:var(--green-text); }
+.nb-right  { margin-left:auto; }
+.nav-badge { background:var(--green); color:#fff; border-radius:10px; padding:1px 7px; font-size:10px; font-weight:600; line-height:1.6; }
+/* ── Main ───────────────────────────────────────────────────── */
+#main { background:var(--card); padding:18px 20px; min-height:420px; }
+/* ── Toast ──────────────────────────────────────────────────── */
+#toast { position:fixed; top:max(18px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%) translateY(-90px); background:var(--green); color:#fff; padding:10px 20px; border-radius:30px; font-size:13px; font-weight:500; z-index:9999; transition:transform .28s cubic-bezier(.34,1.56,.64,1); white-space:nowrap; box-shadow:0 4px 20px rgba(0,0,0,.2); pointer-events:none; display:flex; align-items:center; gap:10px; }
+#toast.show { transform:translateX(-50%) translateY(0); pointer-events:all; }
+#toast-undo { background:rgba(255,255,255,.25); border:none; border-radius:4px; color:#fff; padding:3px 10px; font-size:12px; cursor:pointer; font-family:inherit; font-weight:500; }
+/* ── Overlay navegação suja ─────────────────────────────────── */
+.nav-overlay { position:fixed; inset:0; background:rgba(26,25,21,.6); display:flex; align-items:center; justify-content:center; z-index:200; }
+.nav-dialog { background:var(--card); border-radius:var(--rl); padding:28px 32px; max-width:380px; text-align:center; }
+.nav-dialog h3 { font-size:16px; font-weight:600; margin-bottom:8px; }
+.nav-dialog p { color:var(--muted); font-size:13px; margin-bottom:20px; }
+/* ── Stats ──────────────────────────────────────────────────── */
+.stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+.stat { background:var(--card); border:1px solid var(--border); border-radius:var(--rl); padding:13px 15px; display:flex; align-items:center; gap:11px; }
+.stat-ico { border-radius:8px; padding:8px 10px; font-size:18px; line-height:1; }
+.stat-num { font-size:24px; font-weight:600; line-height:1; }
+.stat-lbl { font-size:12px; color:var(--muted); margin-top:2px; }
+/* ── Dashboard ─────────────────────────────────────────────── */
+.dash-ttl { font-size:16px; font-weight:600; margin-bottom:16px; }
+.charts-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px; }
+.chart-card { background:var(--card); border:1px solid var(--border); border-radius:var(--rl); padding:16px; }
+.chart-card-wide { grid-column:1/-1; }
+.chart-ttl { font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:12px; }
+.chart-empty { text-align:center; padding:2rem; color:var(--hint); font-size:13px; }
+/* ── Filtros ─────────────────────────────────────────────────── */
+.fbar  { background:var(--bg); border:1px solid var(--border); border-radius:var(--r); padding:12px; margin-bottom:10px; }
+.fgrid { display:grid; grid-template-columns:2fr 1fr 1fr 1fr 1fr; gap:8px; align-items:end; }
+.fgrid2{ display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:end; margin-top:8px; }
+/* ── Tabela ──────────────────────────────────────────────────── */
+.tbl-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+table { width:100%; border-collapse:collapse; font-size:12.5px; }
+th { padding:8px 10px; text-align:left; font-weight:500; font-size:11px; color:var(--muted); background:var(--bg); border-bottom:1px solid var(--border); white-space:nowrap; letter-spacing:.03em; text-transform:uppercase; }
+td { padding:8px 10px; border-bottom:1px solid var(--border); vertical-align:middle; }
+tbody tr { cursor:pointer; transition:background .1s; }
+tbody tr:hover td { background:color-mix(in srgb,var(--green-l) 30%,transparent); }
+tbody tr.expanded td { background:var(--green-l); }
+body.dark tbody tr:hover td { background:rgba(26,92,42,.15); }
+body.dark tbody tr.expanded td { background:rgba(26,92,42,.25); }
+/* ── Coluna protocolo fixada ─────────────────────────────────── */
+.col-proto { position:sticky; left:0; z-index:2; background:var(--card); }
+th.col-proto { background:var(--bg); z-index:3; }
+tbody tr:hover .col-proto     { background:color-mix(in srgb,var(--green-l) 30%,var(--card)); }
+tbody tr.expanded .col-proto  { background:var(--green-l); }
+body.dark tbody tr:hover .col-proto   { background:color-mix(in srgb,rgba(26,92,42,.15) 100%,var(--card)); }
+body.dark tbody tr.expanded .col-proto{ background:rgba(26,92,42,.25); }
+/* ── Linha de detalhe ───────────────────────────────────────── */
+.detail-row td { background:var(--bg)!important; cursor:default; padding:0!important; border-bottom:2px solid var(--green-b)!important; }
+.detail-panel { padding:14px 20px; }
+.dp-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px 20px; }
+.dp-item { display:flex; flex-direction:column; gap:2px; }
+.dp-lbl  { font-size:10px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.05em; }
+.dp-val  { font-size:13px; color:var(--text); }
+.dp-full { grid-column:1/-1; }
+.dp-obs  { background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:10px 12px; font-size:12.5px; color:var(--muted); white-space:pre-wrap; }
+.tbl-acts { display:flex; gap:4px; justify-content:flex-end; }
+.ibtn { background:none; border:none; cursor:pointer; padding:8px; min-width:36px; min-height:36px; border-radius:6px; font-size:15px; line-height:1; transition:background .15s; display:inline-flex; align-items:center; justify-content:center; }
+.ibtn:hover      { background:var(--bg); }
+.ibtn.edit:hover { background:var(--green-l); }
+.ibtn.del:hover  { background:var(--red-l); }
+/* ── Badges ──────────────────────────────────────────────────── */
+.badge { display:inline-flex; align-items:center; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:500; white-space:nowrap; max-width:100%; }
+/* Badges com max-width inline têm prioridade — truncar com reticências */
+.badge[style*="max-width"] { overflow:hidden; text-overflow:ellipsis; display:inline-block; }
+.bg-green  { background:var(--green-l);  color:var(--green-text); }
+.bg-blue   { background:var(--blue-l);   color:var(--blue-text); }
+.bg-amber  { background:var(--amber-l);  color:var(--amber-text); }
+.bg-purple { background:var(--purple-l); color:var(--purple-text); }
+.bg-gray   { background:var(--gray-l);   color:var(--gray-text); }
+.bg-red    { background:var(--red-l);    color:var(--red-text); }
+/* ── Botões ──────────────────────────────────────────────────── */
+.btn { display:inline-flex; align-items:center; gap:5px; padding:10px 16px; min-height:44px; border-radius:var(--r); border:none; cursor:pointer; font-family:inherit; font-size:13px; font-weight:500; transition:opacity .15s,transform .1s; user-select:none; -webkit-user-select:none; }
+.btn:active { transform:scale(.97); opacity:.85; }
+/* Feedback tátil em ícones e linhas de tabela em telas touch
+   (sem color-mix, que só funciona em Safari 16.2+) */
+.ibtn:active { background:var(--bg); transform:scale(.92); }
+@media(hover:none){
+  tbody tr:active td { background:var(--green-l); }
+  .asitem:active { background:var(--green-l); }
+  .rbn:active { transform:scale(.97); }
+  .resp-opt:active { background:var(--green-l); color:var(--green-text); }
+}
+@media(hover:none) { .btn:hover { background:initial; } .btn-p:hover { background:var(--green); } .btn-g:hover { background:transparent; } .nb:hover { color:var(--muted); } .nb:active { color:var(--text); } }
+.btn-p  { background:var(--green); color:#fff; }
+.btn-p:hover { background:var(--green-d); }
+.btn-g  { background:none; border:1px solid var(--border); color:var(--text); }
+.btn-g:hover { background:var(--bg); }
+.btn-sm { padding:7px 11px; min-height:36px; font-size:12px; }
+/* ── Formulário ──────────────────────────────────────────────── */
+.lbl    { display:block; font-size:11px; color:var(--muted); margin-bottom:3px; font-weight:500; letter-spacing:.03em; text-transform:uppercase; }
+input:not([type=checkbox]):not([type=radio]),select,textarea { width:100%; padding:9px 10px; border:1px solid var(--border); border-radius:var(--r); font-family:inherit; font-size:16px; color:var(--text); background:var(--card); outline:none; transition:border-color .15s,box-shadow .15s; }
+input:not([type=checkbox]):not([type=radio]),textarea { -webkit-appearance:none; appearance:none; }
+input[type=checkbox],input[type=radio] { width:auto; padding:0; background:none; border:none; border-radius:0; }
+input:focus,select:focus,textarea:focus { border-color:var(--green); box-shadow:0 0 0 3px rgba(26,92,42,.1); }
+input.err,select.err { border-color:#E24B4A; }
+textarea { resize:vertical; min-height:76px; }
+.errmsg { color:#E24B4A; font-size:11px; margin-top:3px; }
+.fsec     { background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:14px 16px; margin-bottom:12px; }
+.fsec-ttl { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:13px; padding-bottom:9px; border-bottom:1px solid var(--border); }
+.fg4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.fg3 { display:grid; grid-template-columns:2fr 1fr 1fr; gap:10px; }
+.fg2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.ff  { display:flex; flex-direction:column; }
+.asgrid { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(8,auto); grid-auto-flow:column; gap:6px; }
+.asitem { display:flex; align-items:center; gap:8px; padding:9px 12px; border-radius:var(--r); border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer; transition:background .15s,border-color .15s,color .15s; font-size:14px; user-select:none; min-height:44px; }
+.asitem:hover { background:var(--bg); }
+.asitem.sel   { background:var(--green-l); border-color:var(--green-b); color:var(--green-text); }
+.asitem input[type=checkbox] { width:15px; height:15px; flex-shrink:0; accent-color:var(--green-text); pointer-events:none; }
+.rbns { display:flex; gap:6px; }
+.rbn  { flex:1; padding:8px; min-height:44px; border-radius:var(--r); border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer; font-family:inherit; font-size:13px; transition:background .15s,border-color .15s,color .15s; display:flex; align-items:center; justify-content:center; gap:5px; user-select:none; }
+.rbn:hover { background:var(--bg); }
+.rbn.ab  { border-color:var(--green-text); background:var(--green-l); color:var(--green-text); font-weight:500; }
+.rbn.enc { border-color:var(--blue-text);  background:var(--blue-l);  color:var(--blue-text);  font-weight:500; }
+.rbn-ts  { font-size:11px; color:var(--muted); margin-top:4px; }
+/* ── Responsáveis ───────────────────────────────────────────── */
+.cfgitem { display:flex; align-items:center; justify-content:space-between; padding:9px 8px; border-bottom:1px solid var(--border); border-radius:var(--r); margin-bottom:2px; }
+.cfgitem:last-child { border-bottom:none; }
+.cfgitem.pending { background:var(--red-l); }
+.avatar  { width:32px; height:32px; border-radius:50%; background:var(--green-l); display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; color:var(--green); flex-shrink:0; }
+.avatar.pend { background:#F7C1C1; color:var(--red); }
+.addrow { display:flex; gap:8px; margin-top:14px; }
+/* ── Firebase setup ─────────────────────────────────────────── */
+.setup-wrap { max-width:560px; margin:2rem auto; }
+.setup-card { background:var(--card); border:1px solid var(--border); border-radius:var(--rl); padding:32px; }
+.setup-step { display:flex; gap:10px; margin-bottom:10px; font-size:13px; color:var(--muted); }
+.setup-num  { min-width:22px; height:22px; background:var(--green); color:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; flex-shrink:0; margin-top:1px; }
+.setup-code { background:var(--bg); border:1px solid var(--border); border-radius:var(--r); padding:10px 12px; font-family:'IBM Plex Mono',monospace; font-size:12px; margin:6px 0 14px; line-height:1.7; }
+/* ── Responsável searchable ─────────────────────────────────── */
+.resp-wrap { position:relative; }
+.resp-drop { position:absolute; top:calc(100% + 3px); left:0; right:0; background:var(--card); border:1px solid var(--border); border-radius:var(--r); z-index:40; max-height:210px; overflow-y:auto; box-shadow:0 6px 24px rgba(0,0,0,.18); -webkit-overflow-scrolling:touch; }
+.resp-opt  { padding:10px 13px; cursor:pointer; font-size:14px; transition:background .1s; display:flex; align-items:center; gap:9px; }
+.resp-opt:hover { background:var(--green-l); color:var(--green-text); }
+.resp-opt.cur   { background:var(--green-l); font-weight:500; color:var(--green-text); }
+.resp-opt .av   { width:26px; height:26px; border-radius:50%; background:var(--green-l); color:var(--green-text); font-size:10px; font-weight:600; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.resp-opt.cur .av { background:var(--green); color:#fff; }
+.resp-empty { padding:10px 13px; color:var(--muted); font-size:13px; }
+/* ── Misc ───────────────────────────────────────────────────── */
+.empty     { text-align:center; padding:3rem 1rem; color:var(--muted); }
+.empty-ico { font-size:38px; margin-bottom:10px; }
+.row-foot  { display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
+.count     { font-size:12px; color:var(--muted); }
+.form-ttl  { font-size:16px; font-weight:600; margin-bottom:16px; display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.form-acts { display:flex; gap:8px; padding-top:4px; }
+.mono      { font-family:'IBM Plex Mono',monospace; }
+/* ── Responsivo ─────────────────────────────────────────────── */
+@media(max-width:860px) {
+  .fgrid  { grid-template-columns:1fr 1fr 1fr; }
+  .fg4    { grid-template-columns:1fr 1fr; }
+  .stats  { grid-template-columns:1fr 1fr; }
+  .charts-grid { grid-template-columns:1fr; }
+  .hdr-date { display:none; }
+}
+@media(max-width:560px) {
+  .fgrid,.fg4,.fg3,.fg2,.asgrid { grid-template-columns:1fr; }
+  .asgrid { grid-template-rows:none; grid-auto-flow:row; }
+  .stats { grid-template-columns:1fr; }
+}
+/* ── Mobile nativo ≤480px ───────────────────────────────────── */
+@media(max-width:480px) {
+  .wrap  { padding:0 0 max(16px,env(safe-area-inset-bottom)); }
+  .shell { border-radius:0; box-shadow:none; }
+  #main  { padding:14px 14px max(20px,env(safe-area-inset-bottom)); }
+  .hdr   { padding-top:max(14px,env(safe-area-inset-top)); padding-left:max(14px,env(safe-area-inset-left)); padding-right:max(14px,env(safe-area-inset-right)); }
+  .hdr-sub { display:none; }
+  .fgrid2  { grid-template-columns:1fr 1fr; }
+  .fsec    { padding:12px; }
+  .form-acts { flex-direction:column; }
+  .form-acts .btn { justify-content:center; }
+  .row-foot  { flex-direction:column; align-items:flex-start; gap:8px; }
+  th,td      { padding:6px 8px; }
+  .dp-grid   { grid-template-columns:1fr; }
+  .cfgitem   { flex-direction:column; align-items:flex-start; gap:8px; }
+  .addrow    { flex-direction:column; }
+  .detail-panel { padding:10px 12px; }
+  .setup-card { padding:20px 16px; }
+  .nav-dialog { margin:16px; padding:24px 20px; }
+}
+</style>
+</head>
+<body>
+
+<div id="pflio-disclaimer" style="position:fixed;inset:0;z-index:999999;background:rgba(10,20,40,.88);display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:16px">
+  <div style="background:#fff;max-width:480px;width:100%;border-radius:14px;padding:30px 28px;box-shadow:0 24px 64px rgba(0,0,0,.5)">
+    <div style="display:flex;align-items:center;gap:11px;margin-bottom:14px">
+      <span style="font-size:26px">🔒</span>
+      <h2 style="margin:0;font-size:18px;color:#0f172a;font-weight:700">Portfólio — Dados Sintéticos</h2>
+    </div>
+    <p style="color:#334155;font-size:13.5px;line-height:1.65;margin:0 0 10px">
+      <strong>DISAF Atendimentos</strong> — Sistema de registro e acompanhamento de atendimentos ao produtor rural.
+    </p>
+    <p style="color:#334155;font-size:13.5px;line-height:1.65;margin:0 0 18px">
+      ⚠️ <strong>Todos os dados exibidos são sintéticos.</strong> Nomes, CPFs, coordenadas geográficas,
+      estabelecimentos e protocolos foram anonimizados conforme a
+      <strong>LGPD (Lei nº 13.709/2018)</strong>, art. 5º, XI e art. 12.
+      Nenhum dado real de produtores ou propriedades rurais é exibido.
+    </p>
+    <p style="color:#64748b;font-size:12px;margin:0 0 18px;line-height:1.5">
+      Desenvolvido por <strong>Pedro Henrique Sydrião</strong> durante estágio obrigatório na
+      <strong>SEAGRI-DF / DISAF</strong> · Universidade de Brasília · 2026
+    </p>
+    <button onclick="document.getElementById('pflio-disclaimer').remove()"
+            style="background:#0f766e;color:#fff;border:none;padding:11px 0;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;width:100%;letter-spacing:.3px">
+      Entendido — Explorar Sistema
+    </button>
+  </div>
+</div>
+<script>
+/* Fechar com ESC */
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){var m=document.getElementById('pflio-disclaimer');if(m)m.remove();}
+});
+</script>
+
+
+<div id="toast">
+  <span id="toast-msg"></span>
+  <button id="toast-undo" style="display:none" onclick="undoDelete()">Desfazer</button>
+</div>
+
+<div id="nav-overlay" style="display:none">
+  <div class="nav-dialog">
+    <h3>Dados não salvos</h3>
+    <p>O formulário tem informações preenchidas que serão perdidas se você sair agora.</p>
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button class="btn btn-p" onclick="confirmNav()">Sair sem salvar</button>
+      <button class="btn btn-g" onclick="cancelNav()">Continuar editando</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap"><div class="shell">
+
+  <header class="hdr">
+    <div class="hdr-icon">🌿</div>
+    <div>
+      <div class="hdr-title">DISAF · Secretaria de Agricultura do DF</div>
+      <div class="hdr-sub">Diretoria de Sanidade Agropecuária e Fiscalização</div>
+    </div>
+    <div class="hdr-right">
+      <div>
+        <div class="hdr-date" id="hDate"></div>
+        <div class="hdr-sync" id="fb-status"></div>
+      </div>
+      <button class="dark-btn" id="dark-toggle" onclick="toggleDark()" title="Alternar modo escuro">🌙</button>
+    </div>
+  </header>
+
+  <nav id="navBar">
+    <button class="nb active" data-view="form"      onclick="requestNav('form')">+ Novo Atendimento</button>
+    <button class="nb"        data-view="lista"     onclick="requestNav('lista')">📋 Atendimentos</button>
+    <button class="nb"        data-view="dashboard" onclick="requestNav('dashboard')">📊 Dashboard</button>
+    <button class="nb"        data-view="config"    onclick="requestNav('config')">⚙ Responsáveis</button>
+    <button class="nb"        data-view="setup"     onclick="requestNav('setup')">🔗 Firebase</button>
+
+  </nav>
+
+  <div id="main"></div>
+
+</div></div>
+
+<script>
+/* ============================================================ CONSTANTES */
+var SETORES  = ["Planaltina","Sobradinho","PAD-DF","Gama","Samambaia","Brazlândia","São Sebastião","Sede"];
+var MEIOS    = ["WhatsApp","Presencialmente","E-mail","Telefone particular","Outro"];
+var ASSUNTOS = ["Atualização Cadastral","Cadastro Agropecuário","Declaração Anual de Exploração de Soja - DAES","Declaração de Atualização","Denúncia/Manifestação","Emissão de Documento","Recebimento/Cancelamento de GTA/TTA","Entrega de Atestado/Vacinação","Entrega de Documentos Diversos","Demandas PTV","Notificação de Doenças","Orientações Sanitárias","Orientações Fitossanitárias","Solicitações de RT/MV","Boas práticas de Distribuição/Comercialização/Utilização de Agrotóxicos Agrícolas","Outras Demandas"];
+/* Versões curtas dos assuntos para exibição compacta na tabela (texto completo permanece no detalhe expandido, no PDF e na exportação Excel) */
+var ASSUNTO_SHORT = {
+  "Recebimento/Cancelamento de GTA/TTA":"Receb./Canc. GTA/TTA",
+  "Declaração Anual de Exploração de Soja - DAES":"DAES — Soja",
+  "Boas práticas de Distribuição/Comercialização/Utilização de Agrotóxicos Agrícolas":"Boas práticas — Agrotóxicos",
+  "Entrega de Atestado/Vacinação":"Atestado/Vacinação",
+  "Entrega de Documentos Diversos":"Documentos Diversos",
+  "Orientações Fitossanitárias":"Orient. Fitossanitárias",
+  "Orientações Sanitárias":"Orient. Sanitárias",
+  "Declaração de Atualização":"Declaração",
+  "Denúncia/Manifestação":"Denúncia",
+  "Notificação de Doenças":"Notif. Doenças",
+  "Solicitações de RT/MV":"Solic. RT/MV"
+};
+function shortAssunto(lbl){
+  var s=ASSUNTO_SHORT[lbl]||lbl;
+  /* Fallback: trunca rótulos não-mapeados que ainda estejam acima de 26 caracteres */
+  return s.length>26 ? s.slice(0,26)+"…" : s;
+}
+var DEF_RESP = ["Agente Demo 01", "Agente Demo 02", "Agente Demo 03", "Agente Demo 04", "Agente Demo 05"];
+
+/* ============================================================ ESTADO */
+var atendimentos     = [];
+var responsaveis     = DEF_RESP.slice();
+var currentView      = "form";
+var editId           = null;
+var formState        = {};
+var formErrors       = {};
+var formDirty        = false;
+var pendingNavTarget = null;
+var filters          = { setor:"",meio:"",resolucao:"",responsavel:"",busca:"",dataIni:"",dataFim:"" };
+var pendingRemoveIdx = -1;
+var sortedRespCache  = [];
+var filteredCache    = [];
+var expandedId       = null;
+var syncTimer        = null;
+var chartInstances   = [];
+var pendingDelete    = null; /* {record, timer} */
+var dashFilters      = {setor:"",meio:"",assunto:"",responsavel:""};
+var currentPage      = 0;
+var PAGE_SIZE        = 10;
+var visibleCache     = [];
+
+/* ============================================================ UTILITÁRIOS */
+function pad(n)  { return ("0"+n).slice(-2); }
+function today() { return new Date().toISOString().split("T")[0]; }
+function nowTm() { var d=new Date(); return pad(d.getHours())+":"+pad(d.getMinutes()); }
+function genId() { return Math.random().toString(36).slice(2)+Date.now().toString(36); }
+function esc(s)  { return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function fmtDate(v){ if(!v)return""; var p=v.split("-"); return p[2]+"/"+p[1]+"/"+p[0]; }
+function fmtDT(v)  { if(!v)return""; var d=new Date(v); return pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear()+" "+pad(d.getHours())+":"+pad(d.getMinutes()); }
+function fmtCPF(v) { v=v.replace(/\D/g,""); if(v.length>3)v=v.slice(0,3)+"."+v.slice(3); if(v.length>7)v=v.slice(0,7)+"."+v.slice(7); if(v.length>11)v=v.slice(0,11)+"-"+v.slice(11); return v.slice(0,14); }
+function fmtTel(v) { v=v.replace(/\D/g,""); if(!v)return""; if(v.length<=2)return"("+v; if(v.length<=6)return"("+v.slice(0,2)+") "+v.slice(2); if(v.length<=10)return"("+v.slice(0,2)+") "+v.slice(2,6)+"-"+v.slice(6); return"("+v.slice(0,2)+") "+v.slice(2,7)+"-"+v.slice(7,11); }
+function initials(n){ var p=n.trim().split(/\s+/),r=""; for(var i=0;i<Math.min(2,p.length);i++)r+=p[i][0]||""; return r.toUpperCase(); }
+function copyObj(o) { return JSON.parse(JSON.stringify(o)); }
+/* Migração de nomes antigos de assuntos para os novos rótulos */
+var ASSUNTO_REMAP = {
+  "Emissão/Cancelamento de GTA/TTA":"Recebimento/Cancelamento de GTA/TTA",
+  "Emissão/Recebimento/Cancelamento de GTA/TTA":"Recebimento/Cancelamento de GTA/TTA",
+  "Homologação de PTV":"Demandas PTV"
+};
+function migrateAssuntos(list){
+  if(!Array.isArray(list))return;
+  for(var i=0;i<list.length;i++){
+    var rec=list[i]; if(!rec||!Array.isArray(rec.assuntos))continue;
+    for(var j=0;j<rec.assuntos.length;j++){
+      var nm=rec.assuntos[j];
+      if(ASSUNTO_REMAP.hasOwnProperty(nm))rec.assuntos[j]=ASSUNTO_REMAP[nm];
+    }
+  }
+}
+function stripFmt(s){ return String(s||"").replace(/[\.\-\(\)\s\/]/g,""); }
+function badgeCls(t){ return t==="Com pendência"||t==="WhatsApp"?"bg-green":t==="Encerrado"?"bg-blue":t==="Presencialmente"?"bg-amber":t==="E-mail"?"bg-purple":"bg-gray"; }
+function daysSince(iso){ if(!iso)return 0; return Math.floor((Date.now()-new Date(iso).getTime())/86400000); }
+function mkForm(){ return {data:today(),horario:"",setor:"",meio:"",meioOutro:"",nome:"",cpf:"",telefone:"",assuntos:[],outrasDemandas:"",resolucao:"Com pendência",resolucaoTimestamp:null,motivoPendencia:"",observacoes:"",responsavel:""}; }
+
+/* Protocolo */
+function nextProtocol(){
+  var year=new Date().getFullYear(), key="disaf_proto_"+year, n=0;
+  try{n=parseInt(localStorage.getItem(key)||"0",10)||0;}catch(e){}
+  n++; try{localStorage.setItem(key,String(n));}catch(e){}
+  if(fbConfigured()) fbPut("disaf/proto/"+year,n,null);
+  return year+"/"+("00000"+n).slice(-5);
+}
+
+/* ============================================================ FIREBASE */
+function fbUrl(){
+  var hc="";
+  try{var s=localStorage.getItem("disaf_fb_url"); if(!s)localStorage.setItem("disaf_fb_url",hc); return(s||hc).replace(/\/$/,"");}catch(e){return hc;}
+}
+function fbConfigured(){ var u=fbUrl(); return u.length>10&&u.indexOf("firebaseio")>=0; }
+function fbReq(method,path,data,cb){
+  if(!fbConfigured()){if(cb)cb(false,null,0);return;}
+  var xhr=new XMLHttpRequest();
+  xhr.open(method,fbUrl()+"/"+path+".json",true);
+  if(data!==null) xhr.setRequestHeader("Content-Type","application/json");
+  xhr.onload=function(){var ok=xhr.status>=200&&xhr.status<300,res=null;try{res=JSON.parse(xhr.responseText);}catch(e){}if(cb)cb(ok,res,xhr.status);};
+  xhr.onerror=function(){if(cb)cb(false,null,0);};
+  xhr.send(data!==null?JSON.stringify(data):null);
+}
+function fbGet(path,cb){fbReq("GET",path,null,cb);}
+function fbPut(path,data,cb){fbReq("PUT",path,data,cb);}
+function fbDel(path,cb){fbReq("DELETE",path,null,cb);}
+
+function setSyncStatus(s,detail){
+  var el=document.getElementById("fb-status"); if(!el)return;
+  var map={ok:{t:"✓ Sincronizado",c:"#9FD1B3"},syncing:{t:"↻ Sincronizando…",c:"#FAC775"},error:{t:"⚠ Erro de sync",c:"#F09595"},none:{t:"Dados locais",c:"rgba(255,255,255,.4)"}};
+  var m=map[s]||map.none;
+  el.innerHTML=m.t+(detail?" — "+detail:""); el.style.color=m.c; el.title=detail||"";
+}
+
+function fbLoad(cb){
+  if(!fbConfigured()){setSyncStatus("none");if(cb)cb(false);return;}
+  setSyncStatus("syncing");
+  fbGet("disaf",function(ok,data,status){
+    if(ok){
+      if(data){
+        if(data.atendimentos){
+          var arr=[];
+          if(Array.isArray(data.atendimentos)){
+            arr=data.atendimentos;
+            var obj={}; for(var mi=0;mi<arr.length;mi++){if(arr[mi]&&arr[mi].id)obj[arr[mi].id]=arr[mi];}
+            fbPut("disaf/atendimentos",obj,null);
+          } else {
+            for(var id in data.atendimentos){if(data.atendimentos.hasOwnProperty(id)&&data.atendimentos[id])arr.push(data.atendimentos[id]);}
+            arr.sort(function(a,b){var ta=a.createdAt||"",tb=b.createdAt||"";return ta<tb?1:ta>tb?-1:0;});
+          }
+          migrateAssuntos(arr);
+          atendimentos=arr;
+        }
+        if(Array.isArray(data.responsaveis)) responsaveis=data.responsaveis;
+        if(data.proto){
+          for(var yr in data.proto){
+            if(!data.proto.hasOwnProperty(yr))continue;
+            var fbN=parseInt(data.proto[yr],10)||0,key="disaf_proto_"+yr,localN=0;
+            try{localN=parseInt(localStorage.getItem(key)||"0",10)||0;}catch(e){}
+            if(fbN>localN)try{localStorage.setItem(key,String(fbN));}catch(e){}
+          }
+        }
+        saveLocal();
+      }
+      setSyncStatus("ok"); fbLoad._warned=false;
+    } else {
+      var c=status===401?"Permissão negada (401)":status===403?"Acesso proibido (403)":status===404?"Banco não encontrado (404)":status===0?"Sem resposta":"HTTP "+status;
+      setSyncStatus("error",c);
+      if(!fbLoad._warned){fbLoad._warned=true;showToast("Firebase: "+c,false);}
+    }
+    updateNavBadge();
+    if(cb)cb(ok);
+  });
+}
+fbLoad._warned=false;
+
+function fbSaveRecord(record){
+  if(!fbConfigured()||!record||!record.id)return;
+  setSyncStatus("syncing");
+  fbPut("disaf/atendimentos/"+record.id,record,function(ok,d,st){setSyncStatus(ok?"ok":"error",ok?"":"HTTP "+st);});
+}
+function fbDeleteRecord(id){
+  if(!fbConfigured()||!id)return;
+  setSyncStatus("syncing");
+  fbDel("disaf/atendimentos/"+id,function(ok,d,st){setSyncStatus(ok?"ok":"error",ok?"":"HTTP "+st);});
+}
+function fbPushResp(){
+  if(!fbConfigured())return;
+  fbPut("disaf/responsaveis",responsaveis,null);
+  var year=new Date().getFullYear();
+  try{var n=localStorage.getItem("disaf_proto_"+year);if(n)fbPut("disaf/proto/"+year,parseInt(n,10)||0,null);}catch(e){}
+}
+
+function startAutoRefresh(){
+  clearInterval(syncTimer);
+  syncTimer=setInterval(function(){
+    if(!fbConfigured())return;
+    fbLoad(function(ok){if(ok&&currentView==="lista")renderMain();});
+  },60000);
+}
+
+/* ============================================================ PERSISTÊNCIA */
+function saveLocal(){ try{localStorage.setItem("disaf_at",JSON.stringify(atendimentos));}catch(e){} try{localStorage.setItem("disaf_resp",JSON.stringify(responsaveis));}catch(e){} }
+function loadLocal(){ try{var a=localStorage.getItem("disaf_at"); if(a)atendimentos=JSON.parse(a);}catch(e){} try{var r=localStorage.getItem("disaf_resp");if(r)responsaveis=JSON.parse(r);}catch(e){} migrateAssuntos(atendimentos); }
+function saveResp(){ saveLocal(); fbPushResp(); }
+
+/* ============================================================ MODO ESCURO */
+function applyDark(on){
+  document.body.classList.toggle("dark",on);
+  var btn=document.getElementById("dark-toggle");
+  if(btn)btn.textContent=on?"☀️":"🌙";
+  try{localStorage.setItem("disaf_dark",on?"1":"0");}catch(e){}
+}
+function toggleDark(){ applyDark(!document.body.classList.contains("dark")); }
+function initDark(){
+  var stored=null;
+  try{stored=localStorage.getItem("disaf_dark");}catch(e){}
+  if(stored==="1") applyDark(true);
+  else if(stored==="0") applyDark(false);
+  else applyDark(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);
+}
+
+/* ============================================================ TOAST */
+var toastTimer=null;
+function showToast(msg,withUndo){
+  var el=document.getElementById("toast");
+  var msgEl=document.getElementById("toast-msg");
+  var undoBtn=document.getElementById("toast-undo");
+  if(msgEl) msgEl.textContent=msg;
+  if(undoBtn) undoBtn.style.display=(withUndo?"":"none");
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){el.classList.remove("show");},withUndo?5200:3500);
+}
+
+/* ============================================================ PIN ADMINISTRADOR */
+var adminPinHash = null;
+function sha256Hex(text, cb){
+  try{
+    var enc=new TextEncoder(); var data=enc.encode(text);
+    if(!window.crypto||!window.crypto.subtle){cb(null);return;}
+    window.crypto.subtle.digest("SHA-256",data).then(function(buf){
+      var arr=new Uint8Array(buf),hex="";
+      for(var i=0;i<arr.length;i++)hex+=("0"+arr[i].toString(16)).slice(-2);
+      cb(hex);
+    }).catch(function(){cb(null);});
+  }catch(e){cb(null);}
+}
+function loadAdminPin(){
+  try{adminPinHash=localStorage.getItem("disaf_admin_pin")||null;}catch(e){adminPinHash=null;}
+  if(fbConfigured()){
+    fbGet("disaf/adminPin",function(ok,data){
+      if(ok&&data&&typeof data==="string"){
+        adminPinHash=data;
+        try{localStorage.setItem("disaf_admin_pin",data);}catch(e){}
+      }
+    });
+  }
+}
+function saveAdminPinHash(hash){
+  adminPinHash=hash;
+  try{localStorage.setItem("disaf_admin_pin",hash);}catch(e){}
+  if(fbConfigured())fbPut("disaf/adminPin",hash,null);
+}
+var pinModalCb=null;
+function pinKeyHandler(e){if(e.key==="Escape")closePinModal();}
+function closePinModal(){
+  var el=document.getElementById("pin-modal");
+  if(el&&el.parentNode)el.parentNode.removeChild(el);
+  pinModalCb=null;
+  document.removeEventListener("keydown",pinKeyHandler);
+  /* Restaura rolagem do body e a posição original (iOS Safari) */
+  var sy=parseInt(document.body.dataset.scrollY||"0",10);
+  document.body.style.overflow="";
+  document.body.style.position="";
+  document.body.style.width="";
+  document.body.style.top="";
+  delete document.body.dataset.scrollY;
+  if(sy) window.scrollTo(0,sy);
+}
+function showPinModal(mode,title,msg,cb){
+  closePinModal();
+  pinModalCb=cb;
+  /* Bloqueia rolagem do body — essencial no iOS Safari para evitar "rubber-band" atrás do modal */
+  document.body.style.overflow="hidden";
+  document.body.style.position="fixed";
+  document.body.style.width="100%";
+  document.body.dataset.scrollY=String(window.scrollY||0);
+  document.body.style.top="-"+(window.scrollY||0)+"px";
+  var overlay=document.createElement("div");
+  overlay.id="pin-modal";
+  overlay.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch";
+  /* Toque no overlay (fora do cartão) cancela o modal — padrão UX iOS/Android */
+  overlay.addEventListener("click",function(ev){ if(ev.target===overlay) closePinModal(); });
+  var inpStyle="letter-spacing:8px;text-align:center;font-size:22px;margin-bottom:12px;min-height:48px;padding:10px 12px";
+  var content="<div style=\"background:var(--card);border-radius:var(--rl);padding:24px;max-width:360px;width:100%;color:var(--text);box-shadow:0 8px 32px rgba(0,0,0,.3)\">"
+    +"<div style=\"font-size:16px;font-weight:600;margin-bottom:6px\">🔒 "+esc(title)+"</div>"
+    +"<div style=\"color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:16px\">"+esc(msg)+"</div>";
+  if(mode==="change"){
+    content+="<label class=\"lbl\">PIN atual</label><input id=\"pin-cur\" type=\"password\" inputmode=\"numeric\" maxlength=\"4\" autocomplete=\"off\" style=\""+inpStyle+"\">";
+  }
+  if(mode==="define"||mode==="change"){
+    content+="<label class=\"lbl\">Novo PIN (4 dígitos)</label><input id=\"pin-new\" type=\"password\" inputmode=\"numeric\" maxlength=\"4\" autocomplete=\"off\" style=\""+inpStyle+"\">"
+      +"<label class=\"lbl\">Confirme o novo PIN</label><input id=\"pin-conf\" type=\"password\" inputmode=\"numeric\" maxlength=\"4\" autocomplete=\"off\" style=\""+inpStyle+"\">";
+  } else {
+    content+="<label class=\"lbl\">PIN de 4 dígitos</label><input id=\"pin-cur\" type=\"password\" inputmode=\"numeric\" maxlength=\"4\" autocomplete=\"off\" style=\""+inpStyle+"\">";
+  }
+  content+="<div id=\"pin-err\" class=\"errmsg\" style=\"min-height:18px;margin-bottom:10px\"></div>"
+    +"<div style=\"display:flex;gap:8px;justify-content:flex-end\">"
+    +"<button class=\"btn btn-g\" onclick=\"closePinModal()\">Cancelar</button>"
+    +"<button class=\"btn btn-p\" onclick=\"submitPin('"+mode+"')\">Confirmar</button>"
+    +"</div></div>";
+  overlay.innerHTML=content;
+  document.body.appendChild(overlay);
+  setTimeout(function(){
+    var inputs=overlay.querySelectorAll("input");
+    for(var i=0;i<inputs.length;i++){
+      inputs[i].addEventListener("input",function(){this.value=this.value.replace(/\D/g,"");});
+      inputs[i].addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();submitPin(mode);}});
+    }
+    var first=overlay.querySelector("input"); if(first)first.focus();
+  },50);
+  document.addEventListener("keydown",pinKeyHandler);
+}
+function submitPin(mode){
+  var errEl=document.getElementById("pin-err");
+  function setErr(m){if(errEl)errEl.textContent=m||"";}
+  if(mode==="verify"){
+    var v=(document.getElementById("pin-cur")||{}).value||"";
+    if(!/^\d{4}$/.test(v)){setErr("PIN deve ter 4 dígitos.");return;}
+    sha256Hex(v,function(hash){
+      if(!hash){setErr("Erro ao validar PIN.");return;}
+      if(hash===adminPinHash){var cb=pinModalCb;closePinModal();if(cb)cb(true);}
+      else setErr("PIN incorreto.");
+    });
+  } else if(mode==="define"){
+    var n=(document.getElementById("pin-new")||{}).value||"";
+    var c=(document.getElementById("pin-conf")||{}).value||"";
+    if(!/^\d{4}$/.test(n)){setErr("Defina um PIN de 4 dígitos.");return;}
+    if(n!==c){setErr("Os PINs não coincidem.");return;}
+    sha256Hex(n,function(hash){
+      if(!hash){setErr("Erro ao definir PIN.");return;}
+      saveAdminPinHash(hash);
+      var cb=pinModalCb;closePinModal();
+      showToast("PIN de administrador definido.",false);
+      if(cb)cb(true);
+    });
+  } else if(mode==="change"){
+    var cur=(document.getElementById("pin-cur")||{}).value||"";
+    var n=(document.getElementById("pin-new")||{}).value||"";
+    var c=(document.getElementById("pin-conf")||{}).value||"";
+    if(!/^\d{4}$/.test(cur)){setErr("Informe o PIN atual.");return;}
+    if(!/^\d{4}$/.test(n)){setErr("Defina um novo PIN de 4 dígitos.");return;}
+    if(n!==c){setErr("Os novos PINs não coincidem.");return;}
+    sha256Hex(cur,function(hcur){
+      if(hcur!==adminPinHash){setErr("PIN atual incorreto.");return;}
+      sha256Hex(n,function(hnew){
+        if(!hnew){setErr("Erro ao alterar PIN.");return;}
+        saveAdminPinHash(hnew);
+        var cb=pinModalCb;closePinModal();
+        showToast("PIN atualizado com sucesso.",false);
+        if(cb)cb(true);
+      });
+    });
+  }
+}
+function requireAdminPin(actionLabel,doAction){
+  if(!adminPinHash){
+    showPinModal("define","Definir PIN de administrador",
+      "Você está prestes a executar: "+actionLabel+". Como é a primeira ação protegida, defina um PIN de 4 dígitos que será exigido sempre que precisar fazer alterações sensíveis.",
+      function(ok){if(ok)doAction();});
+  } else {
+    showPinModal("verify","PIN de administrador necessário",
+      "Para "+actionLabel+", informe o PIN de 4 dígitos.",
+      function(ok){if(ok)doAction();});
+  }
+}
+function openChangePin(){
+  if(!adminPinHash){
+    showPinModal("define","Definir PIN de administrador",
+      "Defina um PIN de 4 dígitos para proteger ações sensíveis (exclusões, gestão de servidores).",
+      function(){});
+  } else {
+    showPinModal("change","Alterar PIN de administrador",
+      "Informe o PIN atual e escolha um novo PIN de 4 dígitos.",
+      function(){});
+  }
+}
+
+/* ============================================================ UNDO EXCLUSÃO */
+function delAtend(idx){
+  var a=visibleCache[idx]; if(!a)return;
+  requireAdminPin("excluir o atendimento "+(a.protocolo||""), function(){
+    var id=a.id;
+    atendimentos=atendimentos.filter(function(x){return x.id!==id;});
+    saveLocal(); renderMain(); updateNavBadge();
+    if(pendingDelete) clearTimeout(pendingDelete.timer);
+    pendingDelete={
+      record:a,
+      timer:setTimeout(function(){fbDeleteRecord(id);pendingDelete=null;},5000)
+    };
+    showToast("Atendimento excluído.",true);
+  });
+}
+function undoDelete(){
+  if(!pendingDelete)return;
+  clearTimeout(pendingDelete.timer);
+  atendimentos.unshift(pendingDelete.record);
+  saveLocal(); pendingDelete=null;
+  document.getElementById("toast").classList.remove("show");
+  renderMain(); updateNavBadge();
+  showToast("Exclusão desfeita.",false);
+}
+
+/* ============================================================ NAVEGAÇÃO COM DIRTY CHECK */
+function requestNav(v,data){
+  if(currentView==="form"&&formDirty&&v!=="form"){
+    pendingNavTarget={v:v,data:data};
+    document.getElementById("nav-overlay").style.display="flex";
+    return;
+  }
+  goView(v,data);
+}
+function confirmNav(){ var t=pendingNavTarget; pendingNavTarget=null; document.getElementById("nav-overlay").style.display="none"; formDirty=false; if(t)goView(t.v,t.data); }
+function cancelNav() { pendingNavTarget=null; document.getElementById("nav-overlay").style.display="none"; }
+
+function goView(v,data){
+  currentView=v; pendingRemoveIdx=-1; expandedId=null; formDirty=false;
+  if(v==="lista") currentPage=0;
+  if(v==="form"){formState=data?copyObj(data):mkForm();editId=data?(data.id||null):null;formErrors={};}
+  var btns=document.querySelectorAll(".nb[data-view]");
+  for(var i=0;i<btns.length;i++)btns[i].classList.toggle("active",btns[i].getAttribute("data-view")===v);
+  renderMain();
+}
+
+function renderMain(){
+  destroyCharts();
+  var main=document.getElementById("main");
+  if     (currentView==="form")      main.innerHTML=buildForm();
+  else if(currentView==="lista")     main.innerHTML=buildLista();
+  else if(currentView==="dashboard") { main.innerHTML=buildDashboard(); setTimeout(renderCharts,80); }
+  else if(currentView==="config")    main.innerHTML=buildConfig();
+  else if(currentView==="setup")     main.innerHTML=buildSetup();
+  updateNavBadge();
+}
+
+/* ============================================================ NAV BADGE */
+function updateNavBadge(){
+  var btn=document.querySelector(".nb[data-view='lista']"); if(!btn)return;
+  btn.innerHTML="📋 Atendimentos";
+}
+
+/* ============================================================ FILTROS */
+function getFiltered(){
+  var result=[];
+  for(var i=0;i<atendimentos.length;i++){
+    var a=atendimentos[i];
+    if(filters.setor && a.setor!==filters.setor) continue;
+    if(filters.meio  && a.meio !==filters.meio)  continue;
+    if(filters.resolucao==="Com pendência"    &&(a.resolucao!=="Com pendência"   ||a.superseded))continue;
+    if(filters.resolucao==="Encerrado" && a.resolucao!=="Encerrado") continue;
+    if(filters.responsavel && a.responsavel!==filters.responsavel) continue;
+    if(filters.dataIni && a.data<filters.dataIni) continue;
+    if(filters.dataFim && a.data>filters.dataFim) continue;
+    if(filters.busca){
+      var b=filters.busca.toLowerCase(),bs=stripFmt(b);
+      var ok=(a.nome||"").toLowerCase().indexOf(b)>=0
+           ||(a.cpf||"").indexOf(b)>=0||(a.telefone||"").indexOf(b)>=0
+           ||(bs&&stripFmt(a.cpf||"").indexOf(bs)>=0)
+           ||(bs&&stripFmt(a.telefone||"").indexOf(bs)>=0)
+           ||(a.protocolo||"").indexOf(b)>=0
+           ||(a.observacoes||"").toLowerCase().indexOf(b)>=0
+           ||(a.meioOutro||"").toLowerCase().indexOf(b)>=0
+           ||(a.assuntos||[]).join(" ").toLowerCase().indexOf(b)>=0;
+      if(!ok)continue;
+    }
+    result.push(a);
+  }
+  return result;
+}
+
+function selOpts(arr,cur,defLbl){
+  var h="<option value=\"\">"+(defLbl||"Todos")+"</option>";
+  for(var i=0;i<arr.length;i++)h+="<option value=\""+esc(arr[i])+"\""+(cur===arr[i]?" selected":"")+">"+esc(arr[i])+"</option>";
+  return h;
+}
+
+function setFilter(k,v,focusId){
+  var pos=null;
+  if(focusId){var el=document.getElementById(focusId);if(el)pos=el.selectionStart;}
+  filters[k]=v; currentPage=0; renderMain();
+  if(focusId){var el2=document.getElementById(focusId);if(el2){el2.focus();if(pos!=null&&el2.setSelectionRange)el2.setSelectionRange(pos,pos);}}
+}
+function clearFilters(){filters={setor:"",meio:"",resolucao:"",responsavel:"",busca:"",dataIni:"",dataFim:""};currentPage=0;renderMain();}
+
+/* ============================================================ LISTA */
+function buildLista(){
+  var tot=0,ab=0,en=0;
+  for(var k=0;k<atendimentos.length;k++){
+    var r=atendimentos[k];if(r.superseded)continue;
+    tot++;if(r.resolucao==="Com pendência")ab++;else if(r.resolucao==="Encerrado")en++;
+  }
+  filteredCache=getFiltered();
+  var f=filteredCache;
+  var totalPages=Math.max(1,Math.ceil(f.length/PAGE_SIZE));
+  if(currentPage>=totalPages) currentPage=Math.max(0,totalPages-1);
+  var pgStart=currentPage*PAGE_SIZE, pgEnd=Math.min(pgStart+PAGE_SIZE,f.length);
+  visibleCache=f.slice(pgStart,pgEnd);
+  var rows="";
+
+  if(f.length===0){
+    var msg=tot===0?"Nenhum atendimento registrado ainda.<br>Clique em <strong>+ Novo Atendimento</strong> para começar.":"Nenhum resultado para os filtros aplicados.";
+    rows="<tr><td colspan=\"9\"><div class=\"empty\"><div class=\"empty-ico\">"+(tot===0?"📋":"🔍")+"</div><div>"+msg+"</div></div></td></tr>";
+  } else {
+    for(var i=0;i<visibleCache.length;i++){
+      var a=visibleCache[i];
+      var badges="",ass=a.assuntos||[];
+      for(var j=0;j<ass.length;j++){
+        var lbl=ass[j],fullLbl=ass[j];
+        if(lbl==="Outras Demandas"&&a.outrasDemandas){
+          fullLbl="Outras: "+a.outrasDemandas;
+          lbl="Outras: "+a.outrasDemandas.slice(0,18)+(a.outrasDemandas.length>18?"…":"");
+        } else {
+          lbl=shortAssunto(lbl);
+        }
+        badges+="<span class=\"badge bg-gray\" title=\""+esc(fullLbl)+"\" style=\"font-size:10px;padding:1px 5px;max-width:160px;overflow:hidden;text-overflow:ellipsis\">"+esc(lbl)+"</span>";
+      }
+      if(badges) badges="<div style=\"display:flex;flex-wrap:wrap;gap:2px;align-items:flex-start\">"+badges+"</div>";
+      /* Resolução + timestamp */
+      var resTS="";
+      if(a.resolucao==="Encerrado"&&a.resolucaoTimestamp)resTS="<div style=\"font-size:10px;color:var(--muted);margin-top:2px\">"+fmtDT(a.resolucaoTimestamp)+"</div>";
+      /* Destaque atendimentos antigos em aberto (>7 ou >30 dias desde createdAt, somente para pendências ativas) */
+      var dias=0,oldBadge="";
+      if(a.resolucao==="Com pendência"&&!a.superseded){dias=daysSince(a.createdAt);}
+      if(dias>30) oldBadge="<div style=\"margin-top:3px\"><span class=\"badge bg-red\" style=\"font-size:10px\">🔴 +"+dias+" dias</span></div>";
+      else if(dias>7) oldBadge="<div style=\"margin-top:3px\"><span class=\"badge bg-amber\" style=\"font-size:10px\">⏰ +"+dias+" dias</span></div>";
+      /* Histórico badge */
+      var supBadge=a.superseded?"<span class=\"badge bg-gray\" style=\"font-size:10px;margin-left:4px\">Histórico</span>":"";
+      /* Row style */
+      var rowCls=(expandedId===a.id)?" class=\"expanded\"":"";
+      var rowOp=a.superseded?" style=\"opacity:.65\"":"";
+      /* Ações — stopPropagation para não expandir ao clicar nos ícones */
+      var actBtns=a.superseded
+        ?"<button class=\"ibtn\" onclick=\"event.stopPropagation();printAtend('"+a.id+"')\" title=\"Gerar PDF\">🖨️</button>"
+          +"<button class=\"ibtn del\" onclick=\"event.stopPropagation();delAtend("+i+")\" title=\"Excluir\">🗑️</button>"
+        :"<button class=\"ibtn\" onclick=\"event.stopPropagation();printAtend('"+a.id+"')\" title=\"Gerar PDF\">🖨️</button>"
+          +"<button class=\"ibtn edit\" onclick=\"event.stopPropagation();requestNav('form',visibleCache["+i+"])\" title=\"Editar\">✏️</button>"
+          +"<button class=\"ibtn del\" onclick=\"event.stopPropagation();delAtend("+i+")\" title=\"Excluir\">🗑️</button>";
+      /* Indicador de vínculo (encerramento de outro protocolo, ou substituído por outro) */
+      var linkInfo="";
+      if(a.parentProtocolo) linkInfo="<div style=\"font-size:9.5px;color:var(--amber-text);margin-top:1px;font-weight:500\" title=\"Encerramento da pendência "+esc(a.parentProtocolo)+"\">🔗 enc. de "+esc(a.parentProtocolo)+"</div>";
+      else if(a.childProtocolo) linkInfo="<div style=\"font-size:9.5px;color:var(--muted);margin-top:1px\" title=\"Substituído pelo encerramento "+esc(a.childProtocolo)+"\">↪ "+esc(a.childProtocolo)+"</div>";
+
+      rows+="<tr"+rowCls+rowOp+" onclick=\"toggleExpand('"+esc(a.id)+"')\">"
+        +"<td class=\"col-proto\"><span class=\"mono\" style=\"font-size:11px;font-weight:600;color:var(--green-text)\">"+esc(a.protocolo||"—")+"</span>"+linkInfo+"</td>"
+        +"<td><div>"+fmtDate(a.data)+"</div><div style=\"color:var(--muted);font-size:11px\">"+esc(a.horario||"")+"</div></td>"
+        +"<td>"+esc(a.setor)+"</td>"
+        +"<td><span class=\"badge "+badgeCls(a.meio)+"\">"+esc(a.meio)+"</span></td>"
+        +"<td><div style=\"font-weight:500\">"+esc(a.nome)+supBadge+"</div>"
+          +(a.cpf?"<div style=\"color:var(--muted);font-size:11px\">"+esc(a.cpf)+"</div>":"")
+          +(a.telefone?"<div style=\"color:var(--muted);font-size:11px\">"+esc(a.telefone)+"</div>":"")
+          +"</td>"
+        +"<td style=\"max-width:170px\">"+(badges||"<span style=\"color:var(--hint)\">—</span>")+"</td>"
+        +"<td><span class=\"badge "+badgeCls(a.resolucao)+"\">"+esc(a.resolucao)+"</span>"+oldBadge+resTS+"</td>"
+        +"<td style=\"font-size:12px\">"+esc(a.responsavel)+"</td>"
+        +"<td><div class=\"tbl-acts\">"+actBtns+"</div></td>"
+        +"</tr>";
+
+      /* Linha de detalhe expandida */
+      if(expandedId===a.id){
+        rows+="<tr class=\"detail-row\"><td colspan=\"9\">"+buildDetailPanel(a)+"</td></tr>";
+      }
+    }
+  }
+
+  var rSorted=responsaveis.slice().sort();
+  return "<div class=\"stats\">"
+    +"<div class=\"stat\"><div class=\"stat-ico\" style=\"background:var(--green-l)\">📋</div><div><div class=\"stat-num\" style=\"color:var(--green-text)\">"+tot+"</div><div class=\"stat-lbl\">Total de atendimentos</div></div></div>"
+    +"<div class=\"stat\"><div class=\"stat-ico\" style=\"background:var(--amber-l)\">⏳</div><div><div class=\"stat-num\" style=\"color:var(--amber-text)\">"+ab+"</div><div class=\"stat-lbl\">Com pendência</div></div></div>"
+    +"<div class=\"stat\"><div class=\"stat-ico\" style=\"background:var(--blue-l)\">✅</div><div><div class=\"stat-num\" style=\"color:var(--blue-text)\">"+en+"</div><div class=\"stat-lbl\">Encerrados</div></div></div>"
+    +"</div>"
+    +"<div class=\"fbar\">"
+    +"<div class=\"fgrid\">"
+    +"<div><label class=\"lbl\">Buscar</label><input id=\"fb-busca\" type=\"text\" placeholder=\"Nome, CPF, telefone, e-mail, código ou observação…\" value=\""+esc(filters.busca)+"\" oninput=\"setFilter('busca',this.value,'fb-busca')\"></div>"
+    +"<div><label class=\"lbl\">Setor</label><select onchange=\"setFilter('setor',this.value)\">"+selOpts(SETORES,filters.setor)+"</select></div>"
+    +"<div><label class=\"lbl\">Meio</label><select onchange=\"setFilter('meio',this.value)\">"+selOpts(MEIOS,filters.meio)+"</select></div>"
+    +"<div><label class=\"lbl\">Resolução</label><select onchange=\"setFilter('resolucao',this.value)\">"+selOpts(["Com pendência","Encerrado"],filters.resolucao)+"</select></div>"
+    +"<div><label class=\"lbl\">Responsável</label><select onchange=\"setFilter('responsavel',this.value)\">"+selOpts(rSorted,filters.responsavel)+"</select></div>"
+    +"</div>"
+    +"<div class=\"fgrid2\">"
+    +"<div><label class=\"lbl\">Data início</label><input type=\"date\" value=\""+esc(filters.dataIni)+"\" onchange=\"setFilter('dataIni',this.value)\"></div>"
+    +"<div><label class=\"lbl\">Data fim</label><input type=\"date\" value=\""+esc(filters.dataFim)+"\" onchange=\"setFilter('dataFim',this.value)\"></div>"
+    +"<div style=\"padding-bottom:1px\"><button class=\"btn btn-g btn-sm\" onclick=\"clearFilters()\">✕ Limpar filtros</button></div>"
+    +"</div>"
+    +"</div>"
+    +"<div class=\"row-foot\" style=\"margin-bottom:8px;flex-wrap:wrap;gap:6px\">"
+    +"<span class=\"count\">"+pgStart+"–"+pgEnd+" de "+f.length+" atendimento"+(f.length!==1?"s":"")+"</span>"
+    +"<div style=\"display:flex;align-items:center;gap:6px;flex-wrap:wrap\">"
+    +(PAGE_SIZE>=9999
+      ? "<button class=\"btn btn-g btn-sm\" onclick=\"changePage('reset')\">⊞ Voltar para blocos de 10</button>"
+      : (totalPages>1
+          ? "<button class=\"btn btn-g btn-sm\" onclick=\"changePage(-1)\""+(currentPage===0?" disabled":"")+">← Ant.</button>"
+            +"<span style=\"font-size:12px;color:var(--muted);white-space:nowrap\">"+(currentPage+1)+" / "+totalPages+"</span>"
+            +"<button class=\"btn btn-g btn-sm\" onclick=\"changePage(1)\""+(currentPage>=totalPages-1?" disabled":"")+">Próx. →</button>"
+            +"<button class=\"btn btn-g btn-sm\" onclick=\"changePage('all')\">Ver todos</button>"
+          : ""))
+    +"<button class=\"btn btn-g btn-sm\" onclick=\"fbLoad(function(){renderMain();showToast('Atualizado!',false);})\">↻ Atualizar</button>"
+    +"<button class=\"btn btn-p btn-sm\" onclick=\"requestNav('form')\">+ Novo</button>"
+    +"</div></div>"
+    +"<div class=\"tbl-wrap\"><table><thead><tr>"
+    +"<th class=\"col-proto\">Protocolo</th><th>Data/Hora</th><th>Setor</th><th>Meio</th><th>Nome / CPF / Tel.</th><th>Assunto(s)</th><th>Resolução</th><th>Responsável</th><th style=\"text-align:right\">Ações</th>"
+    +"</tr></thead><tbody>"+rows+"</tbody></table></div>";
+}
+
+function changePage(dir){
+  var f=getFiltered();
+  var tp=Math.max(1,Math.ceil(f.length/PAGE_SIZE));
+  if(dir==="all"){PAGE_SIZE=999999;currentPage=0;}
+  else if(dir==="reset"){PAGE_SIZE=10;currentPage=0;}
+  else{currentPage=Math.max(0,Math.min(currentPage+dir,tp-1));}
+  expandedId=null;renderMain();
+}
+
+function toggleExpand(id){
+  expandedId=(expandedId===id)?null:id;
+  /* Re-renderiza só o tbody para não perder posição de scroll */
+  var table=document.querySelector("#main table tbody");
+  if(table){
+    /* Re-build lista to refresh expanded state */
+    filteredCache=getFiltered();
+    var rows="";
+    var f=filteredCache;
+    for(var i=0;i<f.length;i++){
+      var a=f[i];
+      var badges="",ass=a.assuntos||[];
+      for(var j=0;j<ass.length;j++){
+        var lbl=ass[j];
+        var fullLbl=lbl;
+        if(lbl==="Outras Demandas"&&a.outrasDemandas){
+          fullLbl="Outras: "+a.outrasDemandas;
+          lbl="Outras: "+a.outrasDemandas.slice(0,18)+(a.outrasDemandas.length>18?"…":"");
+        } else {
+          lbl=shortAssunto(lbl);
+        }
+        badges+="<span class=\"badge bg-gray\" title=\""+esc(fullLbl)+"\" style=\"font-size:10px;padding:1px 5px;max-width:160px;overflow:hidden;text-overflow:ellipsis\">"+esc(lbl)+"</span>";
+      }
+      if(badges) badges="<div style=\"display:flex;flex-wrap:wrap;gap:2px;align-items:flex-start\">"+badges+"</div>";
+      var resTS=(a.resolucao==="Encerrado"&&a.resolucaoTimestamp)?"<div style=\"font-size:10px;color:var(--muted);margin-top:2px\">"+fmtDT(a.resolucaoTimestamp)+"</div>":"";
+      var dias=(a.resolucao==="Com pendência"&&!a.superseded)?daysSince(a.createdAt):0;
+      var oldBadge=dias>30?"<div style=\"margin-top:3px\"><span class=\"badge bg-red\" style=\"font-size:10px\">🔴 +"+dias+" dias</span></div>":dias>7?"<div style=\"margin-top:3px\"><span class=\"badge bg-amber\" style=\"font-size:10px\">⏰ +"+dias+" dias</span></div>":"";
+      var supBadge=a.superseded?"<span class=\"badge bg-gray\" style=\"font-size:10px;margin-left:4px\">Histórico</span>":"";
+      var rowCls=(expandedId===a.id)?" class=\"expanded\"":"";
+      var rowOp=a.superseded?" style=\"opacity:.65\"":"";
+      var actBtns=a.superseded
+        ?"<button class=\"ibtn\" onclick=\"event.stopPropagation();printAtend('"+a.id+"')\" title=\"Gerar PDF\">🖨️</button>"
+          +"<button class=\"ibtn del\" onclick=\"event.stopPropagation();delAtend("+i+")\" title=\"Excluir\">🗑️</button>"
+        :"<button class=\"ibtn\" onclick=\"event.stopPropagation();printAtend('"+a.id+"')\" title=\"Gerar PDF\">🖨️</button>"
+          +"<button class=\"ibtn edit\" onclick=\"event.stopPropagation();requestNav('form',visibleCache["+i+"])\" title=\"Editar\">✏️</button>"
+          +"<button class=\"ibtn del\" onclick=\"event.stopPropagation();delAtend("+i+")\" title=\"Excluir\">🗑️</button>";
+      var linkInfo="";
+      if(a.parentProtocolo) linkInfo="<div style=\"font-size:9.5px;color:var(--amber-text);margin-top:1px;font-weight:500\" title=\"Encerramento da pendência "+esc(a.parentProtocolo)+"\">🔗 enc. de "+esc(a.parentProtocolo)+"</div>";
+      else if(a.childProtocolo) linkInfo="<div style=\"font-size:9.5px;color:var(--muted);margin-top:1px\" title=\"Substituído pelo encerramento "+esc(a.childProtocolo)+"\">↪ "+esc(a.childProtocolo)+"</div>";
+      rows+="<tr"+rowCls+rowOp+" onclick=\"toggleExpand('"+esc(a.id)+"')\">"
+        +"<td class=\"col-proto\"><span class=\"mono\" style=\"font-size:11px;font-weight:600;color:var(--green-text)\">"+esc(a.protocolo||"—")+"</span>"+linkInfo+"</td>"
+        +"<td><div>"+fmtDate(a.data)+"</div><div style=\"color:var(--muted);font-size:11px\">"+esc(a.horario||"")+"</div></td>"
+        +"<td>"+esc(a.setor)+"</td>"
+        +"<td><span class=\"badge "+badgeCls(a.meio)+"\">"+esc(a.meio)+"</span></td>"
+        +"<td><div style=\"font-weight:500\">"+esc(a.nome)+supBadge+"</div>"
+          +(a.cpf?"<div style=\"color:var(--muted);font-size:11px\">"+esc(a.cpf)+"</div>":"")
+          +(a.telefone?"<div style=\"color:var(--muted);font-size:11px\">"+esc(a.telefone)+"</div>":"")+"</td>"
+        +"<td style=\"max-width:170px\">"+(badges||"<span style=\"color:var(--hint)\">—</span>")+"</td>"
+        +"<td><span class=\"badge "+badgeCls(a.resolucao)+"\">"+esc(a.resolucao)+"</span>"+oldBadge+resTS+"</td>"
+        +"<td style=\"font-size:12px\">"+esc(a.responsavel)+"</td>"
+        +"<td><div class=\"tbl-acts\">"+actBtns+"</div></td>"
+        +"</tr>";
+      if(expandedId===a.id)rows+="<tr class=\"detail-row\"><td colspan=\"9\">"+buildDetailPanel(a)+"</td></tr>";
+    }
+    table.innerHTML=rows;
+  }
+}
+
+function buildDetailPanel(a){
+  var assStr=(a.assuntos||[]).join(", ")||(a.assuntos||[]).length===0?"—":(a.assuntos||[]).join(", ");
+  if(!assStr)assStr="—";
+  if((a.assuntos||[]).length===0)assStr="—";
+  var fullAss=(a.assuntos||[]).join(", ");if(!fullAss)fullAss="—";
+  var dias=(a.resolucao==="Com pendência"&&!a.superseded)?daysSince(a.createdAt):0;
+  return "<div class=\"detail-panel\">"
+    +"<div class=\"dp-grid\">"
+    +"<div class=\"dp-item\"><div class=\"dp-lbl\">Protocolo</div><div class=\"dp-val mono\">"+esc(a.protocolo||"—")+"</div></div>"
+    +"<div class=\"dp-item\"><div class=\"dp-lbl\">Data / Horário</div><div class=\"dp-val\">"+fmtDate(a.data)+" às "+esc(a.horario||"—")+"</div></div>"
+    +"<div class=\"dp-item\"><div class=\"dp-lbl\">Setor</div><div class=\"dp-val\">"+esc(a.setor||"—")+"</div></div>"
+    +"<div class=\"dp-item\"><div class=\"dp-lbl\">Meio</div><div class=\"dp-val\">"+esc(a.meio||"—")+(a.meio==="Outro"&&a.meioOutro?" — <em>"+esc(a.meioOutro)+"</em>":"")+"</div></div>"
+    +"<div class=\"dp-item\"><div class=\"dp-lbl\">Nome completo</div><div class=\"dp-val\" style=\"font-weight:500\">"+esc(a.nome||"—")+"</div></div>"
+    +"<div class=\"dp-item\"><div class=\"dp-lbl\">CPF</div><div class=\"dp-val mono\">"+esc(a.cpf||"—")+"</div></div>"
+    +"<div class=\"dp-item\"><div class=\"dp-lbl\">Telefone</div><div class=\"dp-val\">"+esc(a.telefone||"—")+"</div></div>"
+    +"<div class=\"dp-item\"><div class=\"dp-lbl\">Responsável</div><div class=\"dp-val\">"+esc(a.responsavel||"—")+"</div></div>"
+    +"<div class=\"dp-item dp-full\"><div class=\"dp-lbl\">Assunto(s)</div><div class=\"dp-val\">"+esc(fullAss)
+      +(a.outrasDemandas?" — <em>"+esc(a.outrasDemandas)+"</em>":"")
+    +"</div></div>"
+    +"<div class=\"dp-item\"><div class=\"dp-lbl\">Resolução</div><div class=\"dp-val\">"
+      +"<span class=\"badge "+badgeCls(a.resolucao)+"\">"+esc(a.resolucao)+"</span>"
+      +(a.resolucaoTimestamp?" &nbsp;"+fmtDT(a.resolucaoTimestamp):"")
+      +(dias>0?" &nbsp;<span style=\"color:var(--amber);font-size:12px\">⏰ "+dias+" dia"+(dias>1?"s":"")+" com pendência</span>":"")
+    +"</div></div>"
+    +(a.motivoPendencia?"<div class=\"dp-item dp-full\"><div class=\"dp-lbl\">Motivo da pendência</div><div class=\"dp-obs\">"+esc(a.motivoPendencia)+"</div></div>":"")
+    +"<div class=\"dp-item\"><div class=\"dp-lbl\">Registrado em</div><div class=\"dp-val\">"+esc(a.createdAt?fmtDT(a.createdAt):"—")+"</div></div>"
+    +(a.updatedAt?"<div class=\"dp-item\"><div class=\"dp-lbl\">Atualizado em</div><div class=\"dp-val\">"+esc(fmtDT(a.updatedAt))+"</div></div>":"")
+    +(a.superseded?"<div class=\"dp-item\"><div class=\"dp-lbl\">Status</div><div class=\"dp-val\"><span class=\"badge bg-gray\">Histórico — substituído pelo encerramento</span></div></div>":"")
+    +(a.parentProtocolo?"<div class=\"dp-item dp-full\"><div class=\"dp-lbl\">Vínculo</div><div class=\"dp-val\"><span class=\"badge bg-amber\">🔗 Encerramento da pendência protocolo "+esc(a.parentProtocolo)+"</span></div></div>":"")
+    +(a.childProtocolo?"<div class=\"dp-item dp-full\"><div class=\"dp-lbl\">Vínculo</div><div class=\"dp-val\"><span class=\"badge bg-blue\">↪ Encerrado posteriormente no protocolo "+esc(a.childProtocolo)+"</span></div></div>":"")
+    +(a.observacoes
+      ?"<div class=\"dp-item dp-full\"><div class=\"dp-lbl\">Observações</div><div class=\"dp-obs\">"+esc(a.observacoes)+"</div></div>"
+      :"")
+    +"<div style=\"padding:12px 0 4px;display:flex;justify-content:flex-end\">"
+    +"<button class=\"btn btn-g btn-sm\" onclick=\"printAtend('"+a.id+"')\">🖨️ Gerar PDF</button>"
+    +"</div>"
+    +"</div></div>";
+}
+
+/* ============================================================ DASHBOARD */
+function getDashActs(){
+  return atendimentos.filter(function(a){
+    if(a.superseded)return false;
+    if(dashFilters.setor && a.setor!==dashFilters.setor)return false;
+    if(dashFilters.meio  && a.meio !==dashFilters.meio) return false;
+    if(dashFilters.assunto && (a.assuntos||[]).indexOf(dashFilters.assunto)<0)return false;
+    if(dashFilters.responsavel && a.responsavel!==dashFilters.responsavel)return false;
+    return true;
+  });
+}
+function setDashFilter(k,v){dashFilters[k]=v;renderMain();}
+function clearDashFilters(){dashFilters={setor:"",meio:"",assunto:"",responsavel:""};renderMain();}
+
+function destroyCharts(){
+  for(var i=0;i<chartInstances.length;i++){try{chartInstances[i].destroy();}catch(e){}}
+  chartInstances=[];
+}
+
+function buildDashboard(){
+  var dashActs=getDashActs();
+  var tot=dashActs.length,ab=0,en=0;
+  for(var k=0;k<dashActs.length;k++){if(dashActs[k].resolucao==="Com pendência")ab++;else if(dashActs[k].resolucao==="Encerrado")en++;}
+  var totalGlobal=atendimentos.filter(function(a){return!a.superseded;}).length;
+
+  /* Indicador de filtros ativos */
+  var activeLabels=[];
+  if(dashFilters.setor)activeLabels.push(dashFilters.setor);
+  if(dashFilters.meio)activeLabels.push(dashFilters.meio);
+  if(dashFilters.assunto)activeLabels.push(dashFilters.assunto);
+  if(dashFilters.responsavel)activeLabels.push(dashFilters.responsavel);
+  var filterBadge=activeLabels.length
+    ?"<span style=\"font-size:12px;font-weight:400;color:var(--amber-text);margin-left:10px\">⚙ Filtrado: "+activeLabels.map(function(l){return esc(l);}).join(" · ")+"</span>"
+    :"";
+
+  /* Barra de filtros */
+  var fbar="<div class=\"fbar\" style=\"margin-bottom:14px\">"
+    +"<div style=\"font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px\">Filtros do Dashboard</div>"
+    +"<div style=\"display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:8px;align-items:end\">"
+    +"<div><label class=\"lbl\">Setor</label><select onchange=\"setDashFilter('setor',this.value)\">"+selOpts(SETORES,dashFilters.setor)+"</select></div>"
+    +"<div><label class=\"lbl\">Meio</label><select onchange=\"setDashFilter('meio',this.value)\">"+selOpts(MEIOS,dashFilters.meio)+"</select></div>"
+    +"<div><label class=\"lbl\">Assunto</label><select onchange=\"setDashFilter('assunto',this.value)\">"+selOpts(ASSUNTOS,dashFilters.assunto)+"</select></div>"
+    +"<div><label class=\"lbl\">Servidor Responsável</label><select onchange=\"setDashFilter('responsavel',this.value)\">"+selOpts(responsaveis.slice().sort(),dashFilters.responsavel)+"</select></div>"
+    +"<div style=\"padding-bottom:1px\"><button class=\"btn btn-g btn-sm\" onclick=\"clearDashFilters()\">✕ Limpar</button></div>"
+    +"</div></div>";
+
+  var subtotal=activeLabels.length&&totalGlobal>0
+    ?"<div style=\"font-size:12px;color:var(--muted);margin-bottom:10px\">Exibindo "+tot+" de "+totalGlobal+" atendimentos.</div>"
+    :"";
+
+  return "<div class=\"dash-ttl\">📊 Dashboard"+filterBadge+"</div>"
+    +fbar+subtotal
+    +"<div class=\"stats\">"
+    +"<div class=\"stat\"><div class=\"stat-ico\" style=\"background:var(--green-l)\">📋</div><div><div class=\"stat-num\" style=\"color:var(--green-text)\">"+tot+"</div><div class=\"stat-lbl\">Total de atendimentos</div></div></div>"
+    +"<div class=\"stat\"><div class=\"stat-ico\" style=\"background:var(--amber-l)\">⏳</div><div><div class=\"stat-num\" style=\"color:var(--amber-text)\">"+ab+"</div><div class=\"stat-lbl\">Com pendência</div></div></div>"
+    +"<div class=\"stat\"><div class=\"stat-ico\" style=\"background:var(--blue-l)\">✅</div><div><div class=\"stat-num\" style=\"color:var(--blue-text)\">"+en+"</div><div class=\"stat-lbl\">Encerrados</div></div></div>"
+    +"</div>"
+    +(tot===0
+      ?"<div class=\"chart-empty\">📭 "+(activeLabels.length?"Nenhum resultado para os filtros aplicados.":"Nenhum atendimento registrado ainda. Os gráficos aparecerão após os primeiros registros.")+"</div>"
+      :"<div class=\"charts-grid\">"
+      +"<div class=\"chart-card\"><div class=\"chart-ttl\">Atendimentos por setor</div><canvas id=\"ch-setor\"></canvas></div>"
+      +"<div class=\"chart-card\" style=\"max-width:340px\"><div class=\"chart-ttl\">Por meio de atendimento</div><canvas id=\"ch-meio\" style=\"max-height:240px\"></canvas></div>"
+      +"<div class=\"chart-card chart-card-wide\"><div class=\"chart-ttl\">Tendência semanal — últimas 8 semanas</div><canvas id=\"ch-trend\" style=\"max-height:260px\"></canvas></div>"
+      +"<div class=\"chart-card chart-card-wide\"><div class=\"chart-ttl\">Por assunto</div><canvas id=\"ch-assunto\"></canvas></div>"
+      +"<div class=\"chart-card chart-card-wide\"><div class=\"chart-ttl\">Por servidor / responsável</div><canvas id=\"ch-resp\" style=\"max-height:220px\"></canvas></div>"
+      +"</div>");
+}
+function renderCharts(){
+  if(typeof Chart==="undefined")return;
+  var isDark=document.body.classList.contains("dark");
+  var textC=isDark?"#9B9A94":"#696760", gridC=isDark?"rgba(255,255,255,.08)":"rgba(0,0,0,.07)";
+  Chart.defaults.color=textC; Chart.defaults.borderColor=gridC;
+  Chart.defaults.font.family="'IBM Plex Sans',system-ui,sans-serif";
+  Chart.defaults.font.size=12;
+
+  var acts=getDashActs();
+
+  /* Setor */
+  var setorC={};SETORES.forEach(function(s){setorC[s]=0;});
+  acts.forEach(function(a){if(setorC.hasOwnProperty(a.setor))setorC[a.setor]++;});
+  var ctxS=document.getElementById("ch-setor");
+  if(ctxS){var tS=acts.length;chartInstances.push(new Chart(ctxS,{type:"bar",data:{labels:SETORES,datasets:[{label:"Atendimentos",data:SETORES.map(function(s){return setorC[s];}),backgroundColor:"#1A5C2A",borderRadius:4,borderSkipped:false}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){var v=c.raw,p=tS>0?Math.round(v/tS*100):0;return" "+v+" atendimento"+(v!==1?"s":"")+" ("+p+"% do total)";},title:function(c){return c[0].label;}}}},scales:{y:{beginAtZero:true,ticks:{precision:0,color:textC},grid:{color:gridC}},x:{ticks:{color:textC},grid:{display:false}}}}}));}
+
+  /* Meio */
+  var meioC={};MEIOS.forEach(function(m){meioC[m]=0;});
+  acts.forEach(function(a){if(meioC.hasOwnProperty(a.meio))meioC[a.meio]++;});
+  var meioColors=["#1A5C2A","#185FA5","#854F0B","#534AB7","#9E9D98"];
+  var ctxM=document.getElementById("ch-meio");
+  if(ctxM){chartInstances.push(new Chart(ctxM,{type:"doughnut",data:{labels:MEIOS,datasets:[{data:MEIOS.map(function(m){return meioC[m];}),backgroundColor:meioColors,borderWidth:2,borderColor:isDark?"#1E1D18":"#fff"}]},options:{responsive:true,plugins:{legend:{position:"bottom",labels:{padding:14,usePointStyle:true,color:textC}},tooltip:{callbacks:{label:function(c){var v=c.raw,tot=c.dataset.data.reduce(function(a,b){return a+b;},0),p=tot>0?Math.round(v/tot*100):0;return" "+c.label+": "+v+" ("+p+"%)";}}}}}}));}
+
+  /* Tendência semanal */
+  var wd=getWeeklyData();
+  var ctxT=document.getElementById("ch-trend");
+  if(ctxT){chartInstances.push(new Chart(ctxT,{type:"line",data:{labels:wd.labels,datasets:[{label:"Atendimentos",data:wd.counts,borderColor:"#1A5C2A",borderWidth:2.5,backgroundColor:isDark?"rgba(26,92,42,.25)":"rgba(26,92,42,.12)",fill:true,tension:0.4,pointRadius:5,pointHoverRadius:8,pointBackgroundColor:"#1A5C2A",pointBorderColor:isDark?"#1E1D18":"#fff",pointBorderWidth:2,pointHoverBorderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:function(items){return wd.tooltips[items[0].dataIndex];},label:function(item){var v=item.raw,tot=acts.length,p=tot>0?Math.round(v/tot*100):0;return" "+v+" atendimento"+(v!==1?"s":"")+( tot>0?" ("+p+"% do total)":"");}}}},scales:{y:{beginAtZero:true,ticks:{precision:0,color:textC,stepSize:1},grid:{color:gridC}},x:{ticks:{color:textC,maxRotation:0,font:{size:11}},grid:{display:false}}}}}));}
+
+  /* Assunto */
+  var assC={};ASSUNTOS.forEach(function(s){assC[s]=0;});
+  acts.forEach(function(a){(a.assuntos||[]).forEach(function(s){if(assC.hasOwnProperty(s))assC[s]++;});});
+  var assSorted=ASSUNTOS.slice().sort(function(a,b){return assC[b]-assC[a];});
+  var ctxA=document.getElementById("ch-assunto");
+  if(ctxA){var tA=assSorted.reduce(function(acc,s){return acc+assC[s];},0);chartInstances.push(new Chart(ctxA,{type:"bar",data:{labels:assSorted.map(function(s){return s.length>38?s.slice(0,38)+"…":s;}),datasets:[{label:"Ocorrências",data:assSorted.map(function(s){return assC[s];}),backgroundColor:"#185FA5",borderRadius:4,borderSkipped:false}]},options:{indexAxis:"y",responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){var v=c.raw,p=tA>0?Math.round(v/tA*100):0;return" "+v+" ocorrência"+(v!==1?"s":"")+" ("+p+"%)";},title:function(c){return assSorted[c[0].dataIndex];}}}},scales:{x:{beginAtZero:true,ticks:{precision:0,color:textC},grid:{color:gridC}},y:{ticks:{color:textC},grid:{display:false}}}}}));}
+
+  /* Responsável */
+  var respC={};
+  acts.forEach(function(a){if(a.responsavel){respC[a.responsavel]=(respC[a.responsavel]||0)+1;}});
+  var respKeys=Object.keys(respC).sort(function(a,b){return respC[b]-respC[a];});
+  var ctxR=document.getElementById("ch-resp");
+  if(ctxR&&respKeys.length>0){
+    var tR=acts.length;
+    chartInstances.push(new Chart(ctxR,{type:"bar",data:{labels:respKeys.map(function(r){return r.split(" ").slice(0,2).join(" ");}),datasets:[{label:"Atendimentos",data:respKeys.map(function(r){return respC[r];}),backgroundColor:"#3B6D11",borderRadius:4,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){var v=c.raw,p=tR>0?Math.round(v/tR*100):0;return" "+v+" atendimento"+(v!==1?"s":"")+" ("+p+"% do total)";},title:function(c){return respKeys[c[0].dataIndex];}}}},scales:{y:{beginAtZero:true,ticks:{precision:0,color:textC},grid:{color:gridC}},x:{ticks:{color:textC,maxRotation:20},grid:{display:false}}}}}));
+  }
+}
+
+function getWeeklyData(){
+  var now=new Date(),labels=[],counts=[],tooltips=[];
+  var meses=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  var dashActs=getDashActs();
+  for(var w=7;w>=0;w--){
+    var end=new Date(now); end.setDate(now.getDate()-w*7);
+    var start=new Date(end); start.setDate(end.getDate()-6);
+    var s0=start.toISOString().split("T")[0];
+    var e0=end.toISOString().split("T")[0];
+    var c=0;
+    dashActs.forEach(function(a){if(a.data>=s0&&a.data<=e0)c++;});
+    labels.push(pad(start.getDate())+" "+meses[start.getMonth()]);
+    tooltips.push(pad(start.getDate())+"/"+pad(start.getMonth()+1)+" – "+pad(end.getDate())+"/"+pad(end.getMonth()+1));
+    counts.push(c);
+  }
+  return{labels:labels,counts:counts,tooltips:tooltips};
+}
+
+/* ============================================================ FORMULÁRIO */
+function buildForm(){
+  var f=formState,e=formErrors;
+  var asHtml="";
+  for(var i=0;i<ASSUNTOS.length;i++){
+    var s=ASSUNTOS[i],sel=f.assuntos.indexOf(s)>=0;
+    asHtml+="<div class=\"asitem"+(sel?" sel":"")+"\" data-assunto=\""+esc(s)+"\" onclick=\"toggleAssunto(this)\">"
+      +"<input type=\"checkbox\""+(sel?" checked":"")+">"
+      +esc(s)+"</div>";
+  }
+  var setorH="<option value=\"\">Selecione…</option>";for(var i=0;i<SETORES.length;i++)setorH+="<option value=\""+esc(SETORES[i])+"\""+(f.setor===SETORES[i]?" selected":"")+">"+esc(SETORES[i])+"</option>";
+  var meioH="<option value=\"\">Selecione…</option>";for(var i=0;i<MEIOS.length;i++)meioH+="<option value=\""+esc(MEIOS[i])+"\""+(f.meio===MEIOS[i]?" selected":"")+">"+esc(MEIOS[i])+"</option>";
+  var rSorted=responsaveis.slice().sort();
+  var respH="<option value=\"\">Selecione…</option>";for(var i=0;i<rSorted.length;i++)respH+="<option value=\""+esc(rSorted[i])+"\""+(f.responsavel===rSorted[i]?" selected":"")+">"+esc(rSorted[i])+"</option>";
+  var outraHide=f.assuntos.indexOf("Outras Demandas")>=0?"":"display:none";
+  var abCls=f.resolucao==="Com pendência"?" ab":"",encCls=f.resolucao==="Encerrado"?" enc":"";
+  var tsHtml=(f.resolucao==="Encerrado"&&f.resolucaoTimestamp)?"<div class=\"rbn-ts\">Encerrado em: "+fmtDT(f.resolucaoTimestamp)+"</div>":"";
+  var dirtyIndicator=formDirty?"<span style=\"font-size:11px;color:var(--amber)\">● não salvo</span>":"";
+
+  return "<div class=\"form-ttl\">"
+    +(editId?"✏️ Editar Atendimento":"📝 Novo Atendimento")
+    +(editId?" <span class=\"badge bg-amber\">Modo edição</span>":"")
+    +(editId&&formState.protocolo?" <span class=\"badge bg-green mono\">"+esc(formState.protocolo)+"</span>":"")
+    +dirtyIndicator+"</div>"
+    +"<div class=\"fsec\"><div class=\"fsec-ttl\">Identificação do Atendimento</div><div class=\"fg4\">"
+    +"<div class=\"ff\"><label class=\"lbl\">Data</label><input type=\"date\" value=\""+esc(f.data)+"\" onchange=\"upForm('data',this.value)\"></div>"
+    +"<div class=\"ff\"><label class=\"lbl\">Horário *"+(e.horario?" <span class=\"errmsg\">"+e.horario+"</span>":"")+"</label><input type=\"time\" class=\""+(e.horario?"err":"")+"\" value=\""+esc(f.horario)+"\" placeholder=\"--:--\" step=\"60\" pattern=\"[0-9]{2}:[0-9]{2}\" onchange=\"upForm('horario',this.value)\"></div>"
+    +"<div class=\"ff\"><label class=\"lbl\">Setor"+(e.setor?" <span class=\"errmsg\">"+e.setor+"</span>":"")+"</label>"
+    +"<select class=\""+(e.setor?"err":"")+"\" onchange=\"upForm('setor',this.value)\">"+setorH+"</select></div>"
+    +"<div class=\"ff\"><label class=\"lbl\">Meio"+(e.meio?" <span class=\"errmsg\">"+e.meio+"</span>":"")+"</label>"
+    +"<select class=\""+(e.meio?"err":"")+"\" onchange=\"upForm('meio',this.value);toggleMeioOutro(this.value)\">"+meioH+"</select></div>"
+    +"</div>"
+    +"<div id=\"meio-outro-wrap\" style=\"margin-top:10px;"+(f.meio==='Outro'?'':'display:none')+"\">"
+    +"<label class=\"lbl\">Especificar outro meio *"+(e.meioOutro?" <span class=\"errmsg\">"+e.meioOutro+"</span>":"")+"</label>"
+    +"<input type=\"text\" class=\""+(e.meioOutro?"err":"")+"\" value=\""+esc(f.meioOutro||"")+"\" placeholder=\"Descreva qual foi o outro meio utilizado…\" oninput=\"upForm('meioOutro',this.value)\">"
+    +"</div></div>"
+    +"<div class=\"fsec\"><div class=\"fsec-ttl\">Dados do Cidadão / Produtor</div>"
+    +"<div class=\"fg3\">"
+    +"<div class=\"ff\"><label class=\"lbl\">Nome completo *"+(e.nome?" <span class=\"errmsg\">"+e.nome+"</span>":"")+"</label>"
+    +"<input type=\"text\" class=\""+(e.nome?"err":"")+"\" value=\""+esc(f.nome)+"\" placeholder=\"Nome completo\" autocomplete=\"name\" autocorrect=\"off\" autocapitalize=\"words\" oninput=\"upForm('nome',this.value)\"></div>"
+    +"<div class=\"ff\"><label class=\"lbl\">CPF</label><input type=\"text\" value=\""+esc(f.cpf)+"\" placeholder=\"357.718.380-20\" maxlength=\"14\" inputmode=\"numeric\" autocomplete=\"off\" oninput=\"this.value=fmtCPF(this.value);upForm('cpf',this.value)\"></div>"
+    +"<div class=\"ff\"><label class=\"lbl\">Telefone *"+(e.telefone?" <span class=\"errmsg\">"+e.telefone+"</span>":"")+"</label>"
+    +"<input type=\"text\" class=\""+(e.telefone?"err":"")+"\" value=\""+esc(f.telefone)+"\" placeholder=\"(68) 987041-1511\" maxlength=\"15\" inputmode=\"tel\" autocomplete=\"tel\" oninput=\"this.value=fmtTel(this.value);upForm('telefone',this.value)\"></div>"
+    +"</div>"
+    +"</div>"
+    +"<div class=\"fsec\"><div class=\"fsec-ttl\">Assunto do atendimento <span style=\"font-weight:400;text-transform:none;font-size:11px;letter-spacing:0\">(pode selecionar mais de um)</span></div>"
+    +"<div class=\"asgrid\">"+asHtml+"</div>"
+    +"<div id=\"outras-wrap\" style=\"margin-top:10px;"+outraHide+"\">"
+    +"<label class=\"lbl\">Especificar outras demandas *"+(e.outrasDemandas?" <span class=\"errmsg\">"+e.outrasDemandas+"</span>":"")+"</label>"
+    +"<input type=\"text\" class=\""+(e.outrasDemandas?"err":"")+"\" value=\""+esc(f.outrasDemandas)+"\" placeholder=\"Descreva a demanda…\" oninput=\"upForm('outrasDemandas',this.value)\">"
+    +"</div></div>"
+    +"<div class=\"fsec\"><div class=\"fsec-ttl\">Resolução e Responsável</div><div class=\"fg2\">"
+    +"<div class=\"ff\"><label class=\"lbl\">Resolução</label><div class=\"rbns\">"
+    +"<button type=\"button\" class=\"rbn"+abCls+"\" onclick=\"setResol('Com pendência')\">⏳ Com pendência</button>"
+    +"<button type=\"button\" class=\"rbn"+encCls+"\" onclick=\"setResol('Encerrado')\">✅ Encerrado</button>"
+    +"</div>"+tsHtml
+    +"<div id=\"pendencia-wrap\" style=\"margin-top:10px;"+(f.resolucao==='Com pendência'?'':'display:none')+"\"><label class=\"lbl\">Motivo da pendência *"+(e.motivoPendencia?" <span class=\"errmsg\">"+e.motivoPendencia+"</span>":"")+"</label>"
+    +"<textarea class=\""+( e.motivoPendencia?"err":"")+"\" rows=\"2\" placeholder=\"Descreva o motivo da pendência (documento faltante, aguardando análise, etc.)…\" oninput=\"upForm('motivoPendencia',this.value)\">"+esc(f.motivoPendencia)+"</textarea></div>"
+    +"</div>"
+    +"<div class=\"ff\"><label class=\"lbl\">Responsável *"+(e.responsavel?" <span class=\"errmsg\">"+e.responsavel+"</span>":"")+"</label>"
+    +"<div class=\"resp-wrap\">"
+    +"<input type=\"text\" id=\"resp-search\" class=\""+(e.responsavel?"err":"")+"\" value=\""+esc(f.responsavel)+"\" placeholder=\"Digite seu nome para buscar…\" autocomplete=\"off\" autocorrect=\"off\" oninput=\"respSearch(this.value)\" onfocus=\"respOpen()\" onblur=\"setTimeout(respClose,200)\">"
+    +"<div id=\"resp-drop\" class=\"resp-drop\" style=\"display:none\"></div>"
+    +"</div></div>"
+    +"</div></div>"
+    +"<div class=\"fsec\"><div class=\"fsec-ttl\">Observações</div>"
+    +"<textarea placeholder=\"Informações adicionais, encaminhamentos, documentos recebidos…\" oninput=\"upForm('observacoes',this.value)\">"+esc(f.observacoes)+"</textarea>"
+    +"</div>"
+    +"<div class=\"form-acts\">"
+    +"<button class=\"btn btn-p\" onclick=\"submitForm()\">"+(editId?"💾 Salvar Alterações":"✔ Registrar Atendimento")+"</button>"
+    +"<button class=\"btn btn-g\" onclick=\"requestNav('lista')\">Cancelar</button>"
+    +"</div>";
+}
+
+function respOpen(){
+  respSearch(document.getElementById("resp-search").value||"");
+}
+function respSearch(val){
+  var drop=document.getElementById("resp-drop");if(!drop)return;
+  var q=val.toLowerCase();
+  var sorted=responsaveis.slice().sort();
+  var matches=sorted.filter(function(r){return !q||r.toLowerCase().indexOf(q)>=0;});
+  if(!matches.length){
+    drop.innerHTML="<div class=\"resp-empty\">Nenhum resultado</div>";
+  } else {
+    drop.innerHTML=matches.map(function(r){
+      var cur=r===formState.responsavel;
+      return "<div class=\"resp-opt"+(cur?" cur":"")+"\" data-name=\""+esc(r)+"\" onmousedown=\"respSelectEl(this)\"><span class=\"av\">"+initials(r)+"</span>"+esc(r)+"</div>";
+    }).join("");
+  }
+  drop.style.display="";
+}
+function respSelectEl(el){
+  var name=el.getAttribute("data-name");
+  formState.responsavel=name;formDirty=true;
+  if(formErrors.responsavel)formErrors.responsavel=null;
+  var inp=document.getElementById("resp-search");
+  if(inp){inp.value=name;inp.classList.remove("err");}
+  var drop=document.getElementById("resp-drop");
+  if(drop)drop.style.display="none";
+  updateDirtyIndicator();
+}
+function respClose(){
+  var drop=document.getElementById("resp-drop");
+  if(drop)drop.style.display="none";
+  var inp=document.getElementById("resp-search");
+  if(inp)inp.value=formState.responsavel||"";
+}
+function upForm(k,v){ formState[k]=v; formDirty=true; if(formErrors[k])formErrors[k]=null; updateDirtyIndicator(); }
+function updateDirtyIndicator(){
+  var el=document.querySelector(".form-ttl span[style*='amber']");
+  if(!el){var ttl=document.querySelector(".form-ttl");if(ttl&&formDirty&&!ttl.querySelector("[style*='amber']")){var sp=document.createElement("span");sp.style="font-size:11px;color:var(--amber)";sp.textContent="● não salvo";ttl.appendChild(sp);}}
+}
+function toggleMeioOutro(v){
+  var w=document.getElementById("meio-outro-wrap");
+  if(w)w.style.display=v==="Outro"?"":"none";
+  if(v!=="Outro"){formState.meioOutro="";if(formErrors.meioOutro)formErrors.meioOutro=null;}
+}
+function toggleAssunto(el){
+  var s=el.getAttribute("data-assunto"),idx=formState.assuntos.indexOf(s);
+  if(idx>-1)formState.assuntos.splice(idx,1);else formState.assuntos.push(s);
+  var on=formState.assuntos.indexOf(s)>=0;
+  el.classList.toggle("sel",on);var cb=el.querySelector("input[type=checkbox]");if(cb)cb.checked=on;
+  var wrap=document.getElementById("outras-wrap");if(wrap)wrap.style.display=formState.assuntos.indexOf("Outras Demandas")>=0?"":"none";
+  formDirty=true; updateDirtyIndicator();
+}
+function setResol(v){
+  var prev=formState.resolucao;formState.resolucao=v;
+  if(v==="Encerrado"&&prev!=="Encerrado")formState.resolucaoTimestamp=new Date().toISOString();
+  if(v==="Com pendência"){formState.resolucaoTimestamp=null;}
+  /* Mostrar/ocultar campo de motivo */
+  var pw=document.getElementById("pendencia-wrap");if(pw)pw.style.display=v==="Com pendência"?"":"none";
+  formDirty=true;
+  var rbns=document.querySelectorAll(".rbn");
+  for(var i=0;i<rbns.length;i++){rbns[i].classList.remove("ab","enc");var t=rbns[i].textContent;if(t.indexOf("Com pendência")>=0&&v==="Com pendência")rbns[i].classList.add("ab");if(t.indexOf("Encerrado")>=0&&v==="Encerrado")rbns[i].classList.add("enc");}
+  var tsEl=document.querySelector(".rbn-ts");
+  if(v==="Encerrado"&&formState.resolucaoTimestamp){if(!tsEl){tsEl=document.createElement("div");tsEl.className="rbn-ts";var rb=document.querySelector(".rbns");if(rb&&rb.parentNode)rb.parentNode.appendChild(tsEl);}tsEl.textContent="Encerrado em: "+fmtDT(formState.resolucaoTimestamp);}
+  else if(tsEl)tsEl.parentNode.removeChild(tsEl);
+  updateDirtyIndicator();
+}
+function validateForm(){
+  var e={};
+  if(!formState.nome.trim())  e.nome="Obrigatório";
+  if(!formState.telefone.trim())e.telefone="Obrigatório";
+  if(formState.resolucao==="Com pendência"&&!formState.motivoPendencia.trim())e.motivoPendencia="Descreva o motivo da pendência";
+  if(!formState.horario)      e.horario="Obrigatório";
+  if(!formState.setor)        e.setor="Obrigatório";
+  if(!formState.meio)         e.meio="Obrigatório";
+  if(formState.meio==="Outro"&&!(formState.meioOutro||"").trim())e.meioOutro="Especifique o outro meio";
+  if(!formState.responsavel)  e.responsavel="Obrigatório";
+  if(formState.assuntos.indexOf("Outras Demandas")>=0&&!formState.outrasDemandas.trim())e.outrasDemandas="Especifique a demanda";
+  formErrors=e;for(var k in e){if(e.hasOwnProperty(k))return false;}return true;
+}
+function submitForm(){
+  if(!validateForm()){renderMain();var f=document.querySelector(".err");if(f)f.focus();return;}
+  var now=new Date().toISOString();
+  if(editId){
+    var origIdx=-1;for(var i=0;i<atendimentos.length;i++)if(atendimentos[i].id===editId){origIdx=i;break;}
+    var orig=origIdx>=0?atendimentos[origIdx]:null;
+    if(orig&&orig.resolucao==="Com pendência"&&formState.resolucao==="Encerrado"){
+      var rec=copyObj(formState);
+      rec.id=genId(); rec.createdAt=now;
+      rec.parentId=editId;
+      rec.parentProtocolo=orig.protocolo||"";
+      rec.protocolo=nextProtocol();
+      /* Marca o registro original como histórico e adiciona vínculo de saída */
+      atendimentos[origIdx].superseded=true;
+      atendimentos[origIdx].childProtocolo=rec.protocolo;
+      atendimentos[origIdx].childId=rec.id;
+      fbSaveRecord(atendimentos[origIdx]);
+      atendimentos.unshift(rec); fbSaveRecord(rec);
+      showToast("Encerrado com novo protocolo "+rec.protocolo+" (vinculado a "+(rec.parentProtocolo||"—")+").",false);
+    } else {
+      var updated=copyObj(formState);updated.id=editId;
+      updated.createdAt=orig?orig.createdAt:now;updated.updatedAt=now;
+      if(orig&&orig.superseded)updated.superseded=true;if(orig&&orig.parentId)updated.parentId=orig.parentId;if(orig&&orig.parentProtocolo)updated.parentProtocolo=orig.parentProtocolo;if(orig&&orig.childProtocolo)updated.childProtocolo=orig.childProtocolo;if(orig&&orig.childId)updated.childId=orig.childId;if(orig&&orig.protocolo)updated.protocolo=orig.protocolo;
+      atendimentos[origIdx]=updated; fbSaveRecord(updated);
+      showToast("Atendimento atualizado com sucesso!",false);
+    }
+  } else {
+    var rec=copyObj(formState);rec.id=genId();rec.protocolo=nextProtocol();rec.createdAt=now;
+    atendimentos.unshift(rec); fbSaveRecord(rec);
+    showToast("Registrado! Protocolo: "+rec.protocolo,false);
+  }
+  formDirty=false; saveLocal(); goView("lista");
+}
+
+
+/* ============================================================ PDF / IMPRESSÃO */
+function printAtend(id){
+  var a=null;
+  for(var i=0;i<atendimentos.length;i++){if(atendimentos[i].id===id){a=atendimentos[i];break;}}
+  if(!a)return;
+  var fullAss=(a.assuntos||[]).join(", ")||"—";
+  function row(lbl,val){return "<tr><td style='width:38%;padding:7px 10px;font-size:11px;font-weight:600;color:#5F5E5A;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #E8E6E0'>"+lbl+"</td><td style='padding:7px 10px;font-size:13px;border-bottom:1px solid #E8E6E0'>"+(val||"—")+"</td></tr>";}
+  function bdg(t){var c=t==="Com pendência"?"#854F0B":t==="Encerrado"?"#185FA5":"#5F5E5A",bg=t==="Com pendência"?"#FAEEDA":t==="Encerrado"?"#E6F1FB":"#F1EFE8";return "<span style='background:"+bg+";color:"+c+";border-radius:20px;padding:2px 10px;font-size:12px;font-weight:500'>"+t+"</span>";}
+  var h="<!DOCTYPE html><html lang='pt-BR'><head><meta charset='UTF-8'><title>Protocolo "+esc(a.protocolo||id)+" — DISAF</title>"
+    +"<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,sans-serif;color:#1A1915;background:#fff;font-size:13px;line-height:1.55}.pg{max-width:720px;margin:0 auto;padding:28px 32px}.hdr{background:#1A5C2A;color:#fff;border-radius:8px;padding:18px 22px;margin-bottom:22px;display:flex;justify-content:space-between;align-items:center}.ht{font-size:16px;font-weight:700}.hs{font-size:11px;color:rgba(255,255,255,.72);margin-top:3px}.hp{font-family:monospace;font-size:22px;font-weight:700}.sec{margin-bottom:18px}.st{font-size:10px;font-weight:700;color:#1A5C2A;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;padding-bottom:5px;border-bottom:2px solid #EAF3DE}table{width:100%;border-collapse:collapse;border:1px solid #E8E6E0;border-radius:6px;overflow:hidden}.ob{background:#F5F3EE;border:1px solid #DDD9CC;border-radius:6px;padding:9px 12px;font-size:13px;white-space:pre-wrap;margin-top:4px}.ft{margin-top:28px;padding-top:14px;border-top:1px solid #DDD9CC;display:flex;justify-content:space-between;align-items:flex-end;font-size:11px;color:#9E9D98}.sg{border-top:1px solid #9E9D98;padding-top:6px;width:220px;text-align:center;font-size:11px;color:#5F5E5A}.np{text-align:center;margin-top:22px}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{margin:16mm 14mm;size:A4}.np{display:none!important}}</style>"
+    +"</head><body><div class='pg'>"
+    +"<div class='hdr'><div><div class='ht'>DISAF · Secretaria de Agricultura do DF</div><div class='hs'>Diretoria de Sanidade Agropecuária e Fiscalização</div><div class='hs' style='margin-top:5px'>Registro de Atendimento</div></div><div class='hp'>"+esc(a.protocolo||"—")+"</div></div>"
+    +"<div class='sec'><div class='st'>Identificação do Atendimento</div><table>"
+    +row("Protocolo","<span style='font-family:monospace;font-weight:700'>"+esc(a.protocolo||"—")+"</span>")
+    +(a.parentProtocolo?row("Vínculo","<span style='color:#854F0B;font-weight:500'>🔗 Encerramento da pendência protocolo "+esc(a.parentProtocolo)+"</span>"):"")
+    +(a.childProtocolo?row("Vínculo","<span style='color:#185FA5'>↪ Encerrado posteriormente no protocolo "+esc(a.childProtocolo)+"</span>"):"")
+    +row("Data / Horário",fmtDate(a.data)+" às "+(a.horario||"—"))
+    +row("Setor",a.setor||"—")+row("Meio de Atendimento",(a.meio||"—")+(a.meio==="Outro"&&a.meioOutro?" — "+esc(a.meioOutro):""))
+    +"</table></div>"
+    +"<div class='sec'><div class='st'>Dados do Cidadão / Produtor</div><table>"
+    +row("Nome completo","<strong>"+esc(a.nome||"—")+"</strong>")
+    +row("CPF",a.cpf||"—")+row("Telefone",a.telefone||"—")
+    +"</table></div>"
+    +"<div class='sec'><div class='st'>Assunto(s)</div><table>"
+    +row("Assunto(s)",fullAss)
+    +(a.outrasDemandas?row("Outras demandas",a.outrasDemandas):"")
+    +"</table></div>"
+    +"<div class='sec'><div class='st'>Resolução e Responsável</div><table>"
+    +row("Resolução",bdg(a.resolucao)+(a.resolucaoTimestamp?" &nbsp;<span style='font-size:11px;color:#9E9D98'>"+fmtDT(a.resolucaoTimestamp)+"</span>":""))
+    +(a.motivoPendencia&&a.resolucao!=="Encerrado"?row("Motivo da pendência","<em>"+esc(a.motivoPendencia)+"</em>"):"")
+    +row("Responsável",a.responsavel||"—")
+    +"</table></div>"
+    +(a.observacoes?"<div class='sec'><div class='st'>Observações</div><div class='ob'>"+esc(a.observacoes)+"</div></div>":"")
+    +"<div class='ft'><div><div>Gerado em: "+fmtDT(new Date().toISOString())+"</div><div style='margin-top:2px'>Registrado em: "+(a.createdAt?fmtDT(a.createdAt):"—")+"</div></div>"
+    +"<div class='sg'>"+esc(a.responsavel||"")+"<br>Servidor(a) Responsável</div></div>"
+    +"<div class='np'><button onclick='window.print()' style='padding:10px 28px;background:#1A5C2A;color:#fff;border:none;border-radius:6px;font-size:14px;cursor:pointer'>🖨️ Imprimir / Salvar PDF</button>"
+    +" &nbsp;<button onclick='window.close()' style='padding:10px 20px;background:none;border:1px solid #DDD9CC;border-radius:6px;font-size:14px;cursor:pointer'>Fechar</button></div>"
+    +"</div></body></html>";
+  var w=window.open("","_blank","width=780,height=900,scrollbars=yes");
+  if(!w){showToast("Permita pop-ups para gerar o PDF.",false);return;}
+  w.document.write(h); w.document.close();
+}
+
+/* ============================================================ RESPONSÁVEIS */
+function buildConfig(){
+  sortedRespCache=responsaveis.slice().sort();
+  var items="";
+  for(var i=0;i<sortedRespCache.length;i++){
+    var r=sortedRespCache[i],isPending=(pendingRemoveIdx===i);
+    var cfgCls=isPending?"cfgitem pending":"cfgitem",avCls=isPending?"avatar pend":"avatar";
+    var nameSt=isPending?" style=\"color:var(--red);font-weight:500\"":"";
+    var pndTxt=isPending?"<span style=\"font-size:11px;color:var(--red);margin-left:6px\">— confirma a remoção?</span>":"";
+    var btns=isPending
+      ?"<button class=\"btn btn-sm\" style=\"background:var(--red);color:#fff;border:none\" onclick=\"confirmRemove("+i+")\">Sim, remover</button>"
+        +"<button class=\"btn btn-g btn-sm\" onclick=\"cancelRemove()\">Cancelar</button>"
+      :"<button class=\"btn btn-g btn-sm\" style=\"color:var(--red);border-color:#F7C1C1\" onclick=\"promptRemove("+i+")\">Remover</button>";
+    items+="<div class=\""+cfgCls+"\"><div style=\"display:flex;align-items:center;gap:10px\"><div class=\""+avCls+"\">"+initials(r)+"</div><span"+nameSt+">"+esc(r)+"</span>"+pndTxt+"</div><div style=\"display:flex;gap:6px\">"+btns+"</div></div>";
+  }
+  if(!items)items="<div style=\"color:var(--hint);text-align:center;padding:1rem\">Nenhum responsável cadastrado.</div>";
+  var pinStatusHtml = adminPinHash
+    ? "<div style=\"padding:10px 14px;background:var(--green-l);border:1px solid var(--green-b);border-radius:var(--r);font-size:13px;color:var(--green-text);margin-bottom:12px\">🔒 PIN de administrador <strong>definido</strong> — exigido para excluir atendimentos e gerenciar servidores.</div>"
+    : "<div style=\"padding:10px 14px;background:var(--amber-l);border:1px solid #F5C95E;border-radius:var(--r);font-size:13px;color:var(--amber-text);margin-bottom:12px\">⚠ PIN ainda <strong>não definido</strong>. Será solicitado na primeira ação protegida.</div>";
+  return "<div style=\"max-width:520px\">"
+    +"<div class=\"form-ttl\">⚙️ Responsáveis pelos Atendimentos</div>"
+    +"<p style=\"color:var(--muted);font-size:13px;margin-bottom:18px;line-height:1.6\">Gerencie a lista de servidores. <strong>Atenção:</strong> substitua os nomes de exemplo pelos servidores reais. Adicionar e remover servidores exige o PIN de administrador.</p>"
+    +"<div class=\"fsec\">"+items+"</div>"
+    +"<div class=\"addrow\"><input type=\"text\" id=\"novo-resp\" placeholder=\"Nome completo do servidor…\" onkeydown=\"if(event.key==='Enter') addResp()\">"
+    +"<button class=\"btn btn-p\" onclick=\"addResp()\">+ Adicionar</button></div>"
+    +"<div class=\"fsec\" style=\"margin-top:20px\">"
+    +"<div class=\"fsec-ttl\">🔒 PIN de Administrador</div>"
+    +pinStatusHtml
+    +"<p style=\"color:var(--muted);font-size:12.5px;line-height:1.6;margin-bottom:12px\">O PIN é solicitado a cada ação sensível: excluir atendimento do histórico, adicionar ou remover servidores. Use 4 dígitos numéricos.</p>"
+    +"<button class=\"btn btn-g\" onclick=\"openChangePin()\">"+(adminPinHash?"🔑 Alterar PIN":"🔑 Definir PIN agora")+"</button>"
+    +"</div></div>";
+}
+function promptRemove(i){ pendingRemoveIdx=i; renderMain(); }
+function cancelRemove(){ pendingRemoveIdx=-1; renderMain(); }
+function confirmRemove(i){
+  var name=sortedRespCache[i];if(name===undefined)return;
+  requireAdminPin("remover o servidor \""+name+"\"", function(){
+    var newList=[];for(var j=0;j<responsaveis.length;j++)if(responsaveis[j]!==name)newList.push(responsaveis[j]);
+    responsaveis=newList;pendingRemoveIdx=-1;saveResp();showToast("\""+name+"\" removido.",false);renderMain();
+  });
+}
+function addResp(){
+  var inp=document.getElementById("novo-resp");if(!inp)return;
+  var name=inp.value.trim();if(!name){inp.focus();return;}
+  var lower=name.toLowerCase();
+  for(var i=0;i<responsaveis.length;i++)if(responsaveis[i].toLowerCase()===lower){showToast("Nome já existe na lista.",false);return;}
+  requireAdminPin("adicionar o servidor \""+name+"\"", function(){
+    responsaveis.push(name);saveResp();showToast("Responsável adicionado!",false);renderMain();
+    var inp2=document.getElementById("novo-resp"); if(inp2) inp2.value="";
+  });
+}
+
+/* ============================================================ FIREBASE SETUP */
+function buildSetup(){
+  var url=fbUrl(),active=fbConfigured();
+  var statusHtml=active
+    ?"<div style=\"padding:10px 14px;background:var(--green-l);border:1px solid var(--green-b);border-radius:var(--r);font-size:13px;color:var(--green-text);margin-bottom:16px\">✓ Conectado: <strong>"+esc(url)+"</strong></div>"
+    :"<div style=\"padding:10px 14px;background:var(--amber-l);border:1px solid #F5C95E;border-radius:var(--r);font-size:13px;color:var(--amber-text);margin-bottom:16px\">Firebase não configurado — dados salvos apenas neste computador.</div>";
+
+  var trust="<div style=\"margin-top:28px;border-top:1px solid var(--border);padding-top:24px\">"
+    +"<div style=\"display:flex;align-items:center;gap:8px;margin-bottom:14px\">"
+    +"<span style=\"font-size:18px\">🔒</span>"
+    +"<span style=\"font-weight:600;font-size:14px\">Por que o Firebase é seguro?</span>"
+    +"<span style=\"font-size:11px;background:var(--green-l);color:var(--green-text);border-radius:20px;padding:2px 9px;font-weight:600\">Google Cloud</span>"
+    +"</div>"
+    +"<div style=\"display:grid;grid-template-columns:1fr 1fr;gap:10px\">"
+
+    +"<div style=\"background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:13px 14px;display:flex;gap:11px;align-items:flex-start\">"
+    +"<span style=\"font-size:22px;flex-shrink:0\">🏢</span>"
+    +"<div><div style=\"font-weight:600;font-size:13px;margin-bottom:3px\">Infraestrutura Google</div>"
+    +"<div style=\"font-size:12px;color:var(--muted);line-height:1.5\">Operado pelos data centers do Google, a mesma infraestrutura que sustenta Gmail, YouTube e Google Search.</div></div></div>"
+
+    +"<div style=\"background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:13px 14px;display:flex;gap:11px;align-items:flex-start\">"
+    +"<span style=\"font-size:22px;flex-shrink:0\">🔐</span>"
+    +"<div><div style=\"font-weight:600;font-size:13px;margin-bottom:3px\">Criptografia de ponta a ponta</div>"
+    +"<div style=\"font-size:12px;color:var(--muted);line-height:1.5\">Dados criptografados em trânsito via TLS 1.3 e em repouso via AES-256 — padrão bancário.</div></div></div>"
+
+    +"<div style=\"background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:13px 14px;display:flex;gap:11px;align-items:flex-start\">"
+    +"<span style=\"font-size:22px;flex-shrink:0\">📋</span>"
+    +"<div><div style=\"font-weight:600;font-size:13px;margin-bottom:3px\">Certificações internacionais</div>"
+    +"<div style=\"font-size:12px;color:var(--muted);line-height:1.5\">Certificado pelas normas ISO 27001, SOC 1, SOC 2 e SOC 3, auditadas independentemente todo ano.</div></div></div>"
+
+    +"<div style=\"background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:13px 14px;display:flex;gap:11px;align-items:flex-start\">"
+    +"<span style=\"font-size:22px;flex-shrink:0\">🌐</span>"
+    +"<div><div style=\"font-weight:600;font-size:13px;margin-bottom:3px\">Conformidade GDPR / LGPD</div>"
+    +"<div style=\"font-size:12px;color:var(--muted);line-height:1.5\">Aderente ao Regulamento Europeu de Proteção de Dados (GDPR) e compatível com as diretrizes da LGPD brasileira.</div></div></div>"
+
+    +"<div style=\"background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:13px 14px;display:flex;gap:11px;align-items:flex-start\">"
+    +"<span style=\"font-size:22px;flex-shrink:0\">⚡</span>"
+    +"<div><div style=\"font-weight:600;font-size:13px;margin-bottom:3px\">Disponibilidade 99,99%</div>"
+    +"<div style=\"font-size:12px;color:var(--muted);line-height:1.5\">SLA de 99,99% de uptime garantido pelo Google, com redundância automática e backups contínuos dos dados.</div></div></div>"
+
+    +"<div style=\"background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:13px 14px;display:flex;gap:11px;align-items:flex-start\">"
+    +"<span style=\"font-size:22px;flex-shrink:0\">🌍</span>"
+    +"<div><div style=\"font-weight:600;font-size:13px;margin-bottom:3px\">Adotado globalmente</div>"
+    +"<div style=\"font-size:12px;color:var(--muted);line-height:1.5\">Mais de 3 milhões de aplicativos ao redor do mundo utilizam o Firebase, incluindo soluções de governos e grandes empresas.</div></div></div>"
+
+    +"</div>"
+    +"<div style=\"margin-top:12px;padding:10px 14px;background:var(--blue-l);border-radius:var(--r);font-size:12px;color:var(--blue-text);line-height:1.6\">"
+    +"ℹ️ <strong>Nota:</strong> os dados ficam armazenados nos servidores do Google e são acessíveis apenas por quem possuir a URL do banco configurada nesta tela. Nenhuma informação é compartilhada com terceiros."
+    +"</div>"
+    +"</div>";
+
+  return "<div class=\"setup-wrap\" style=\"max-width:640px\"><div class=\"setup-card\">"
+    +"<div style=\"font-size:40px;margin-bottom:16px\">🔗</div>"
+    +"<div style=\"font-size:20px;font-weight:600;margin-bottom:6px\">Configuração do Firebase</div>"
+    +"<div style=\"color:var(--muted);font-size:13px;margin-bottom:20px\">Cole a URL do banco abaixo. Repita em cada computador.</div>"
+    +statusHtml
+    +"<label class=\"lbl\">URL do Firebase Realtime Database</label>"
+    +"<input type=\"url\" id=\"fb-url-input\" value=\""+esc(url)+"\" placeholder=\"https://seu-projeto-default-rtdb.firebaseio.com\" style=\"margin-bottom:10px\">"
+    +"<div style=\"display:flex;gap:8px;flex-wrap:wrap\">"
+    +"<button class=\"btn btn-p\" onclick=\"saveFirebaseUrl()\">Salvar e conectar</button>"
+    +"<button class=\"btn btn-g\" onclick=\"testFirebase()\">Testar conexão</button>"
+    +(active?"<button class=\"btn btn-g\" style=\"color:var(--red);border-color:#F7C1C1\" onclick=\"clearFirebaseUrl()\">Desconectar</button>":"")
+    +"</div>"
+    +"<div id=\"fb-test-result\" style=\"margin-top:10px;font-size:13px\"></div>"
+    +trust
+    +"</div></div>";
+}
+function saveFirebaseUrl(){var inp=document.getElementById("fb-url-input");if(!inp)return;var url=inp.value.trim().replace(/\/$/,"");if(!url){showToast("Informe a URL.",false);return;}if(url.indexOf("firebaseio")<0&&url.indexOf("firebasedatabase")<0){showToast("URL inválida.",false);return;}try{localStorage.setItem("disaf_fb_url",url);}catch(e){}showToast("Conectando…",false);fbLoad(function(ok){if(ok){showToast("Sincronizado!",false);renderMain();}else showToast("Erro ao conectar. Verifique a URL e as regras.",false);});}
+function testFirebase(){var inp=document.getElementById("fb-url-input"),res=document.getElementById("fb-test-result");if(!inp||!res)return;var url=inp.value.trim().replace(/\/$/,"");if(!url){res.textContent="Informe a URL primeiro.";return;}res.innerHTML="<span style=\"color:var(--amber-text)\">Testando…</span>";var xhr=new XMLHttpRequest();xhr.open("GET",url+"/disaf/test.json",true);xhr.onload=function(){res.innerHTML=xhr.status>=200&&xhr.status<300?"<span style=\"color:var(--green-text)\">✓ Conexão OK!</span>":"<span style=\"color:var(--red)\">Erro "+xhr.status+". Verifique as regras.</span>";};xhr.onerror=function(){res.innerHTML="<span style=\"color:var(--red)\">Falha de rede.</span>";};xhr.send();}
+function clearFirebaseUrl(){try{localStorage.removeItem("disaf_fb_url");}catch(e){}showToast("Firebase desconectado.",false);setSyncStatus("none");renderMain();}
+
+/* ============================================================ EXPORTAR EXCEL */
+/* Detecção de dispositivo móvel para mostrar aviso de incompatibilidade */
+function isMobileDevice(){
+  if(window.matchMedia && window.matchMedia("(pointer:coarse)").matches) return true;
+  var ua=navigator.userAgent||"";
+  return /iPhone|iPad|iPod|Android|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+}
+function exportExcel(){
+  /* Aviso para usuários mobile — a exportação .xls via Blob não é suportada de forma confiável em iOS Safari nem em muitos navegadores Android */
+  if(isMobileDevice() && !window._exportExcelConfirmedMobile){
+    var ok = window.confirm(
+      "⚠ A exportação para Excel funciona melhor no computador.\n\n"+
+      "No celular, o arquivo pode não baixar corretamente — em especial no iPhone (Safari/iOS).\n\n"+
+      "Recomendação: faça a exportação a partir de um computador acessando o mesmo sistema.\n\n"+
+      "Tentar mesmo assim?"
+    );
+    if(!ok) return;
+    window._exportExcelConfirmedMobile = true; /* não pergunta novamente nesta sessão */
+  }
+  var f=getFiltered();
+  if(!f.length){showToast("Nenhum dado para exportar.",false);return;}
+  var COLS=[{h:"Protocolo",w:80},{h:"Vínculo",w:150},{h:"Data",w:80},{h:"Horário",w:60},{h:"Setor",w:90},{h:"Meio de Atendimento",w:150},{h:"Nome Completo",w:180},{h:"CPF",w:100},{h:"Telefone",w:110},{h:"Assuntos",w:200},{h:"Outras Demandas",w:160},{h:"Resolução",w:100},{h:"Motivo da Pendência",w:180},{h:"Data/Hora Encerramento",w:140},{h:"Observações",w:200},{h:"Responsável",w:150},{h:"Registrado em",w:120}];
+  function ex(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");}
+  function brd(){return "<Borders><Border ss:Position=\"Bottom\" ss:LineStyle=\"Continuous\" ss:Weight=\"1\" ss:Color=\"#C8C5BB\"/><Border ss:Position=\"Right\" ss:LineStyle=\"Continuous\" ss:Weight=\"1\" ss:Color=\"#C8C5BB\"/><Border ss:Position=\"Left\" ss:LineStyle=\"Continuous\" ss:Weight=\"1\" ss:Color=\"#C8C5BB\"/><Border ss:Position=\"Top\" ss:LineStyle=\"Continuous\" ss:Weight=\"1\" ss:Color=\"#C8C5BB\"/></Borders>";}
+  function sty(id,bold,bg,fg){return "<Style ss:ID=\""+id+"\"><Alignment ss:Vertical=\"Center\" ss:WrapText=\"1\"/><Font ss:Size=\"10\" ss:FontName=\"Calibri\""+(bold?" ss:Bold=\"1\"":"")+(fg?" ss:Color=\""+fg+"\"":"")+"/>"+(bg?"<Interior ss:Color=\""+bg+"\" ss:Pattern=\"Solid\"/>":"")+brd()+"</Style>";}
+  var xml="<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<?mso-application progid=\"Excel.Sheet\"?>\r\n"
+    +"<Workbook xmlns=\"urn:schemas-microsoft-com:office:spreadsheet\" xmlns:ss=\"urn:schemas-microsoft-com:office:spreadsheet\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\" xmlns:o=\"urn:schemas-microsoft-com:office:office\">\r\n"
+    +"<Styles>\r\n"
+    +sty("hdr",true,"#1A5C2A","#FFFFFF")+sty("hdr2",true,"#185FA5","#FFFFFF")+sty("hdr3",true,"#2C3E50","#FFFFFF")
+    +sty("n",false,"#FFFFFF",null)+sty("alt",false,"#F8F7F4",null)
+    +sty("ab",false,"#EAF3DE","#1A5C2A")+sty("en",false,"#E6F1FB","#185FA5")+sty("hs",false,"#F1EFE8","#9E9D98")
+    +sty("sum",true,"#F8F7F4",null)+sty("total",true,"#EAF3DE","#1A5C2A")
+    +"</Styles>\r\n";
+
+  /* ── Aba 1: Atendimentos ── */
+  xml+="<Worksheet ss:Name=\"Atendimentos DISAF\">\r\n<Table ss:DefaultRowHeight=\"18\">\r\n";
+  for(var i=0;i<COLS.length;i++)xml+="<Column ss:Width=\""+COLS[i].w+"\"/>\r\n";
+  xml+="<Row ss:Height=\"24\">";for(var i=0;i<COLS.length;i++)xml+="<Cell ss:StyleID=\"hdr\"><Data ss:Type=\"String\">"+ex(COLS[i].h)+"</Data></Cell>";xml+="</Row>\r\n";
+  for(var i=0;i<f.length;i++){
+    var a=f[i],base=a.superseded?"hs":(i%2===0?"n":"alt"),resSt=a.superseded?"hs":(a.resolucao==="Com pendência"?"ab":"en");
+    var meioVal=(a.meio||"")+(a.meio==="Outro"&&a.meioOutro?" — "+a.meioOutro:"");
+    var vinc=a.parentProtocolo?("Encerramento de "+a.parentProtocolo):(a.childProtocolo?("Encerrado em "+a.childProtocolo):"");
+    /* Motivo da pendência: se o registro é o encerramento de uma pendência anterior, deixa explícito */
+    var motivoVal = a.parentProtocolo
+      ? "Não há mais pendência(s)"
+      : (a.motivoPendencia || "Não se aplica");
+    /* Data/Hora Encerramento: para registros ainda "Com pendência", marca com "*" indicando pendência ativa */
+    var encVal = a.resolucao==="Com pendência"
+      ? "*"
+      : (a.resolucaoTimestamp ? fmtDT(a.resolucaoTimestamp) : "");
+    var vals=[{v:a.protocolo||"",s:base},{v:vinc,s:base},{v:fmtDate(a.data||""),s:base},{v:a.horario||"",s:base},{v:a.setor,s:base},{v:meioVal,s:base},{v:a.nome,s:base},{v:a.cpf||"Não registrado",s:base},{v:a.telefone||"",s:base},{v:(a.assuntos||[]).join("; "),s:base},{v:a.outrasDemandas||"Não se aplica",s:base},{v:a.resolucao,s:resSt},{v:motivoVal,s:base},{v:encVal,s:base},{v:a.observacoes||"Não se aplica",s:base},{v:a.responsavel,s:base},{v:a.createdAt?fmtDT(a.createdAt):"",s:base}];
+    xml+="<Row>";for(var j=0;j<vals.length;j++)xml+="<Cell ss:StyleID=\""+vals[j].s+"\"><Data ss:Type=\"String\">"+ex(vals[j].v)+"</Data></Cell>";xml+="</Row>\r\n";
+  }
+  xml+="</Table>\r\n<WorksheetOptions xmlns=\"urn:schemas-microsoft-com:office:excel\"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane><ActivePane>2</ActivePane></WorksheetOptions>\r\n</Worksheet>\r\n";
+
+  /* ── Aba 2: Resumo ── */
+  var acts=atendimentos.filter(function(a){return!a.superseded;});
+  function sumRows(label,keys,countFn){
+    var out="<Row ss:Height=\"22\"><Cell ss:StyleID=\"hdr2\" ss:MergeAcross=\"1\"><Data ss:Type=\"String\">"+ex(label)+"</Data></Cell></Row>\r\n";
+    out+="<Row><Cell ss:StyleID=\"sum\"><Data ss:Type=\"String\">Item</Data></Cell><Cell ss:StyleID=\"sum\"><Data ss:Type=\"String\">Quantidade</Data></Cell></Row>\r\n";
+    var total=0;
+    for(var i=0;i<keys.length;i++){var c=countFn(keys[i]);total+=c;out+="<Row><Cell ss:StyleID=\"n\"><Data ss:Type=\"String\">"+ex(keys[i])+"</Data></Cell><Cell ss:StyleID=\"n\"><Data ss:Type=\"Number\">"+c+"</Data></Cell></Row>\r\n";}
+    out+="<Row><Cell ss:StyleID=\"total\"><Data ss:Type=\"String\">Total</Data></Cell><Cell ss:StyleID=\"total\"><Data ss:Type=\"Number\">"+total+"</Data></Cell></Row>\r\n";
+    out+="<Row><Cell/></Row>\r\n";
+    return out;
+  }
+  xml+="<Worksheet ss:Name=\"Resumo\">\r\n<Table ss:DefaultRowHeight=\"18\">\r\n<Column ss:Width=\"200\"/><Column ss:Width=\"100\"/>\r\n";
+  xml+="<Row ss:Height=\"28\"><Cell ss:StyleID=\"hdr3\" ss:MergeAcross=\"1\"><Data ss:Type=\"String\">Resumo — DISAF · Atendimentos Exportados em "+fmtDate(today())+"</Data></Cell></Row>\r\n<Row><Cell/></Row>\r\n";
+  xml+=sumRows("Por Resolução",["Com pendência","Encerrado"],function(k){return acts.filter(function(a){return a.resolucao===k;}).length;});
+  xml+=sumRows("Por Setor",SETORES,function(k){return acts.filter(function(a){return a.setor===k;}).length;});
+  xml+=sumRows("Por Meio de Atendimento",MEIOS,function(k){return acts.filter(function(a){return a.meio===k;}).length;});
+  xml+=sumRows("Por Assunto",ASSUNTOS,function(k){return acts.filter(function(a){return(a.assuntos||[]).indexOf(k)>=0;}).length;});
+  var respKeys=responsaveis.slice().sort();
+  xml+=sumRows("Por Responsável",respKeys,function(k){return acts.filter(function(a){return a.responsavel===k;}).length;});
+  xml+="</Table>\r\n</Worksheet>\r\n</Workbook>";
+
+  try{
+    var blob=new Blob([xml],{type:"application/vnd.ms-excel;charset=utf-8;"});
+    var url2=URL.createObjectURL(blob);
+    var link=document.createElement("a");link.href=url2;link.download="atendimentos_disaf_"+today()+".xls";
+    document.body.appendChild(link);link.click();document.body.removeChild(link);
+    setTimeout(function(){URL.revokeObjectURL(url2);},2000);
+    showToast("Planilha exportada ("+f.length+" registros + resumo).",false);
+  }catch(err){showToast("Erro ao exportar: "+err.message,false);}
+}
+
+/* ============================================================ INIT */
+/* Handler global de erros — exibe na tela qualquer erro que normalmente apareceria só no console (essencial para diagnosticar iOS sem Web Inspector) */
+function showFatalError(msg){
+  var m=document.getElementById("main");
+  if(!m)return;
+  m.innerHTML="<div style=\"padding:20px;background:#fee2e2;border:2px solid #fca5a5;border-radius:10px;color:#991b1b;font-family:monospace;font-size:13px;line-height:1.6\">"
+    +"<div style=\"font-weight:700;font-size:14px;margin-bottom:8px\">⚠ Erro na inicialização</div>"
+    +"<div style=\"white-space:pre-wrap;word-break:break-word\">"+String(msg).replace(/</g,"&lt;")+"</div>"
+    +"<div style=\"margin-top:12px;font-size:12px;color:#7f1d1d\">Compartilhe este texto com o suporte. Tente recarregar a página (puxe para baixo no topo).</div>"
+    +"</div>";
+}
+window.addEventListener("error",function(ev){
+  try{ showFatalError((ev.message||"Erro desconhecido")+(ev.filename?(" — "+ev.filename+":"+ev.lineno):"")); }catch(e){}
+});
+window.addEventListener("unhandledrejection",function(ev){
+  try{ showFatalError("Promise rejeitada: "+(ev.reason && (ev.reason.message||ev.reason) || "desconhecida")); }catch(e){}
+});
+
+function safeRender(){
+  try{ renderMain(); }catch(e){ showFatalError("renderMain falhou: "+e.message); }
+}
+
+function init(){
+  try{ loadLocal(); }catch(e){ showFatalError("loadLocal falhou: "+e.message); return; }
+  try{ initDark(); }catch(e){ /* ignora — não bloqueia */ }
+  try{ loadAdminPin(); }catch(e){ /* ignora — PIN é assíncrono */ }
+  try{ formState=mkForm(); }catch(e){ showFatalError("mkForm falhou: "+e.message); return; }
+  try{
+    var hd=document.getElementById("hDate");
+    if(hd) hd.textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
+  }catch(e){ /* ignora */ }
+  try{
+    if(fbConfigured()){setSyncStatus("syncing");safeRender();fbLoad(function(){safeRender();});}
+    else{setSyncStatus("none");safeRender();}
+  }catch(e){
+    showFatalError("Sincronização falhou: "+e.message);
+    safeRender(); /* tenta renderizar mesmo assim */
+  }
+  try{ startAutoRefresh(); }catch(e){ /* ignora — auto-refresh é opcional */ }
+}
+
+/* Aguarda DOM totalmente pronto antes de iniciar — essencial em iOS Safari */
+if(document.readyState==="loading"){
+  document.addEventListener("DOMContentLoaded",init);
+} else {
+  init();
+}
+</script>
+
+<script>
+/* ── MODO DEMO — portfólio público (100 atendimentos) ───────── */
+(function() {
+  var DEMO = [
+  {
+    "id": "demo-001",
+    "protocolo": "2025-DEMO-001",
+    "data": "2025-10-01",
+    "horario": "08:00",
+    "createdAt": "2025-10-01T08:00:00",
+    "setor": "Sede",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Ana Costa",
+    "cpf": "",
+    "telefone": "(61) 9 8000-0010",
+    "assuntos": [
+      "Atualização Cadastral"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Solicitação de atualização de cadastro rural.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-002",
+    "protocolo": "2025-DEMO-002",
+    "data": "2025-10-03",
+    "horario": "15:13",
+    "createdAt": "2025-10-03T15:13:00",
+    "setor": "Planaltina",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "Raimundo Costa",
+    "cpf": "",
+    "telefone": "(61) 9 8001-0020",
+    "assuntos": [
+      "Declaração de Atualização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Emissão de GTA para trânsito de bovinos.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-003",
+    "protocolo": "2025-DEMO-003",
+    "data": "2025-10-05",
+    "horario": "12:26",
+    "createdAt": "2025-10-05T12:26:00",
+    "setor": "Gama",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Rosane Carvalho",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Solicitação de GTA"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Denúncia de transporte irregular de animais.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-004",
+    "protocolo": "2025-DEMO-004",
+    "data": "2025-10-07",
+    "horario": "09:39",
+    "createdAt": "2025-10-07T09:39:00",
+    "setor": "Sobradinho",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "Roberto Souza",
+    "cpf": "",
+    "telefone": "(61) 9 8003-0040",
+    "assuntos": [
+      "Trânsito Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Cadastro de novo estabelecimento apícola.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-005",
+    "protocolo": "2025-DEMO-005",
+    "data": "2025-10-09",
+    "horario": "16:52",
+    "createdAt": "2025-10-09T16:52:00",
+    "setor": "PAD-DF",
+    "meio": "E-mail",
+    "meioOutro": "",
+    "nome": "Aparecida Rodrigues",
+    "cpf": "",
+    "telefone": "(61) 9 8004-0050",
+    "assuntos": [
+      "Sanidade Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Atualização de endereço e espécies criadas.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-006",
+    "protocolo": "2025-DEMO-006",
+    "data": "2025-10-11",
+    "horario": "13:05",
+    "createdAt": "2025-10-11T13:05:00",
+    "setor": "Brazlândia",
+    "meio": "Presencialmente",
+    "meioOutro": "",
+    "nome": "Marcelo Vieira",
+    "cpf": "",
+    "telefone": "(61) 9 8005-0060",
+    "assuntos": [
+      "Fiscalização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Dúvida sobre exigências sanitárias para vacinação.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-007",
+    "protocolo": "2025-DEMO-007",
+    "data": "2025-10-13",
+    "horario": "10:18",
+    "createdAt": "2025-10-13T10:18:00",
+    "setor": "Taguatinga",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Luiz Ribeiro",
+    "cpf": "",
+    "telefone": "(61) 9 8006-0070",
+    "assuntos": [
+      "Bem-Estar Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Solicitação de informações sobre SISBRAVET.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-008",
+    "protocolo": "2025-DEMO-008",
+    "data": "2025-10-15",
+    "horario": "17:31",
+    "createdAt": "2025-10-15T17:31:00",
+    "setor": "São Sebastião",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "Manoel Ferreira",
+    "cpf": "",
+    "telefone": "(61) 9 8007-0080",
+    "assuntos": [
+      "Emissão de Documento",
+      "Cadastro Agropecuário"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Pedido de regularização de propriedade rural.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-009",
+    "protocolo": "2025-DEMO-009",
+    "data": "2025-10-17",
+    "horario": "14:44",
+    "createdAt": "2025-10-17T14:44:00",
+    "setor": "Guará",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Sílvia Almeida",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Solicitação de GTA",
+      "Trânsito Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Informações sobre trânsito interestadual de equinos.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-010",
+    "protocolo": "2025-DEMO-010",
+    "data": "2025-10-19",
+    "horario": "11:57",
+    "createdAt": "2025-10-19T11:57:00",
+    "setor": "Ceilândia",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "Conceição Santos",
+    "cpf": "",
+    "telefone": "(61) 9 8009-0100",
+    "assuntos": [
+      "Sanidade Animal",
+      "Fiscalização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Consulta sobre regularização de abate doméstico.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-011",
+    "protocolo": "2025-DEMO-011",
+    "data": "2025-10-21",
+    "horario": "08:10",
+    "createdAt": "2025-10-21T08:10:00",
+    "setor": "Sede",
+    "meio": "E-mail",
+    "meioOutro": "",
+    "nome": "Teresinha Lima",
+    "cpf": "",
+    "telefone": "(61) 9 8010-0110",
+    "assuntos": [
+      "Atualização Cadastral",
+      "Emissão de Documento"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Solicitação de vistoria para certificação.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-012",
+    "protocolo": "2025-DEMO-012",
+    "data": "2025-10-23",
+    "horario": "15:23",
+    "createdAt": "2025-10-23T15:23:00",
+    "setor": "Planaltina",
+    "meio": "Presencialmente",
+    "meioOutro": "",
+    "nome": "Carlos Ferreira",
+    "cpf": "",
+    "telefone": "(61) 9 8011-0120",
+    "assuntos": [
+      "Cadastro Agropecuário"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Informações sobre cadastro de apicultura.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-013",
+    "protocolo": "2025-DEMO-013",
+    "data": "2025-10-25",
+    "horario": "12:36",
+    "createdAt": "2025-10-25T12:36:00",
+    "setor": "Gama",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Francisco Alves",
+    "cpf": "",
+    "telefone": "(61) 9 8012-0130",
+    "assuntos": [
+      "Emissão de Documento"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Dúvida sobre vacinação obrigatória do rebanho.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-014",
+    "protocolo": "2025-DEMO-014",
+    "data": "2025-10-27",
+    "horario": "09:49",
+    "createdAt": "2025-10-27T09:49:00",
+    "setor": "Sobradinho",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "Wagner da Silva",
+    "cpf": "",
+    "telefone": "(61) 9 8013-0140",
+    "assuntos": [
+      "Denúncia/Manifestação"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Solicitação de declaração de sanidade do rebanho.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-015",
+    "protocolo": "2025-DEMO-015",
+    "data": "2025-10-29",
+    "horario": "16:02",
+    "createdAt": "2025-10-29T16:02:00",
+    "setor": "PAD-DF",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Maria Oliveira",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Atualização Cadastral"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Orientação sobre bem-estar animal em criação comercial.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-016",
+    "protocolo": "2025-DEMO-016",
+    "data": "2025-10-31",
+    "horario": "13:15",
+    "createdAt": "2025-10-31T13:15:00",
+    "setor": "Brazlândia",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "Antônia Gomes",
+    "cpf": "",
+    "telefone": "(61) 9 8015-0160",
+    "assuntos": [
+      "Declaração de Atualização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Solicitação de atualização de cadastro rural.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-017",
+    "protocolo": "2025-DEMO-017",
+    "data": "2025-11-02",
+    "horario": "10:28",
+    "createdAt": "2025-11-02T10:28:00",
+    "setor": "Taguatinga",
+    "meio": "E-mail",
+    "meioOutro": "",
+    "nome": "Adriana Lopes",
+    "cpf": "",
+    "telefone": "(61) 9 8016-0170",
+    "assuntos": [
+      "Solicitação de GTA"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Emissão de GTA para trânsito de bovinos.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-018",
+    "protocolo": "2025-DEMO-018",
+    "data": "2025-11-04",
+    "horario": "17:41",
+    "createdAt": "2025-11-04T17:41:00",
+    "setor": "São Sebastião",
+    "meio": "Presencialmente",
+    "meioOutro": "",
+    "nome": "João Lima",
+    "cpf": "",
+    "telefone": "(61) 9 8017-0180",
+    "assuntos": [
+      "Trânsito Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Denúncia de transporte irregular de animais.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-019",
+    "protocolo": "2025-DEMO-019",
+    "data": "2025-11-06",
+    "horario": "14:54",
+    "createdAt": "2025-11-06T14:54:00",
+    "setor": "Guará",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Benedita Pereira",
+    "cpf": "",
+    "telefone": "(61) 9 8018-0190",
+    "assuntos": [
+      "Sanidade Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Cadastro de novo estabelecimento apícola.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-020",
+    "protocolo": "2025-DEMO-020",
+    "data": "2025-11-08",
+    "horario": "11:07",
+    "createdAt": "2025-11-08T11:07:00",
+    "setor": "Ceilândia",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "Fábio Nascimento",
+    "cpf": "",
+    "telefone": "(61) 9 8019-0200",
+    "assuntos": [
+      "Fiscalização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Atualização de endereço e espécies criadas.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-021",
+    "protocolo": "2025-DEMO-021",
+    "data": "2025-11-10",
+    "horario": "08:20",
+    "createdAt": "2025-11-10T08:20:00",
+    "setor": "Sede",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Ana Costa",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Bem-Estar Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Dúvida sobre exigências sanitárias para vacinação.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-022",
+    "protocolo": "2025-DEMO-022",
+    "data": "2025-11-12",
+    "horario": "15:33",
+    "createdAt": "2025-11-12T15:33:00",
+    "setor": "Planaltina",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "Raimundo Costa",
+    "cpf": "",
+    "telefone": "(61) 9 8021-0220",
+    "assuntos": [
+      "Emissão de Documento",
+      "Cadastro Agropecuário"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Solicitação de informações sobre SISBRAVET.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-023",
+    "protocolo": "2025-DEMO-023",
+    "data": "2025-11-14",
+    "horario": "12:46",
+    "createdAt": "2025-11-14T12:46:00",
+    "setor": "Gama",
+    "meio": "E-mail",
+    "meioOutro": "",
+    "nome": "Rosane Carvalho",
+    "cpf": "",
+    "telefone": "(61) 9 8022-0230",
+    "assuntos": [
+      "Solicitação de GTA",
+      "Trânsito Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Pedido de regularização de propriedade rural.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-024",
+    "protocolo": "2025-DEMO-024",
+    "data": "2025-11-16",
+    "horario": "09:59",
+    "createdAt": "2025-11-16T09:59:00",
+    "setor": "Sobradinho",
+    "meio": "Presencialmente",
+    "meioOutro": "",
+    "nome": "Roberto Souza",
+    "cpf": "",
+    "telefone": "(61) 9 8023-0240",
+    "assuntos": [
+      "Sanidade Animal",
+      "Fiscalização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Informações sobre trânsito interestadual de equinos.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-025",
+    "protocolo": "2025-DEMO-025",
+    "data": "2025-11-18",
+    "horario": "16:12",
+    "createdAt": "2025-11-18T16:12:00",
+    "setor": "PAD-DF",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Aparecida Rodrigues",
+    "cpf": "",
+    "telefone": "(61) 9 8024-0250",
+    "assuntos": [
+      "Atualização Cadastral",
+      "Emissão de Documento"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Consulta sobre regularização de abate doméstico.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-026",
+    "protocolo": "2025-DEMO-026",
+    "data": "2025-11-20",
+    "horario": "13:25",
+    "createdAt": "2025-11-20T13:25:00",
+    "setor": "Brazlândia",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "Marcelo Vieira",
+    "cpf": "",
+    "telefone": "(61) 9 8025-0260",
+    "assuntos": [
+      "Cadastro Agropecuário"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Solicitação de vistoria para certificação.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-027",
+    "protocolo": "2025-DEMO-027",
+    "data": "2025-11-22",
+    "horario": "10:38",
+    "createdAt": "2025-11-22T10:38:00",
+    "setor": "Taguatinga",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Luiz Ribeiro",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Emissão de Documento"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Informações sobre cadastro de apicultura.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-028",
+    "protocolo": "2025-DEMO-028",
+    "data": "2025-11-24",
+    "horario": "17:51",
+    "createdAt": "2025-11-24T17:51:00",
+    "setor": "São Sebastião",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "Manoel Ferreira",
+    "cpf": "",
+    "telefone": "(61) 9 8027-0280",
+    "assuntos": [
+      "Denúncia/Manifestação"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Dúvida sobre vacinação obrigatória do rebanho.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-029",
+    "protocolo": "2025-DEMO-029",
+    "data": "2025-11-26",
+    "horario": "14:04",
+    "createdAt": "2025-11-26T14:04:00",
+    "setor": "Guará",
+    "meio": "E-mail",
+    "meioOutro": "",
+    "nome": "Sílvia Almeida",
+    "cpf": "",
+    "telefone": "(61) 9 8028-0290",
+    "assuntos": [
+      "Atualização Cadastral"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Solicitação de declaração de sanidade do rebanho.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-030",
+    "protocolo": "2025-DEMO-030",
+    "data": "2025-11-28",
+    "horario": "11:17",
+    "createdAt": "2025-11-28T11:17:00",
+    "setor": "Ceilândia",
+    "meio": "Presencialmente",
+    "meioOutro": "",
+    "nome": "Conceição Santos",
+    "cpf": "",
+    "telefone": "(61) 9 8029-0300",
+    "assuntos": [
+      "Declaração de Atualização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Orientação sobre bem-estar animal em criação comercial.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-031",
+    "protocolo": "2025-DEMO-031",
+    "data": "2025-11-30",
+    "horario": "08:30",
+    "createdAt": "2025-11-30T08:30:00",
+    "setor": "Sede",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Teresinha Lima",
+    "cpf": "",
+    "telefone": "(61) 9 8030-0310",
+    "assuntos": [
+      "Solicitação de GTA"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Solicitação de atualização de cadastro rural.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-032",
+    "protocolo": "2025-DEMO-032",
+    "data": "2025-12-02",
+    "horario": "15:43",
+    "createdAt": "2025-12-02T15:43:00",
+    "setor": "Planaltina",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "Carlos Ferreira",
+    "cpf": "",
+    "telefone": "(61) 9 8031-0320",
+    "assuntos": [
+      "Trânsito Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Emissão de GTA para trânsito de bovinos.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-033",
+    "protocolo": "2025-DEMO-033",
+    "data": "2025-12-04",
+    "horario": "12:56",
+    "createdAt": "2025-12-04T12:56:00",
+    "setor": "Gama",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Francisco Alves",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Sanidade Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Denúncia de transporte irregular de animais.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-034",
+    "protocolo": "2025-DEMO-034",
+    "data": "2025-12-06",
+    "horario": "09:09",
+    "createdAt": "2025-12-06T09:09:00",
+    "setor": "Sobradinho",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "Wagner da Silva",
+    "cpf": "",
+    "telefone": "(61) 9 8033-0340",
+    "assuntos": [
+      "Fiscalização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Cadastro de novo estabelecimento apícola.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-035",
+    "protocolo": "2025-DEMO-035",
+    "data": "2025-12-08",
+    "horario": "16:22",
+    "createdAt": "2025-12-08T16:22:00",
+    "setor": "PAD-DF",
+    "meio": "E-mail",
+    "meioOutro": "",
+    "nome": "Maria Oliveira",
+    "cpf": "",
+    "telefone": "(61) 9 8034-0350",
+    "assuntos": [
+      "Bem-Estar Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Atualização de endereço e espécies criadas.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-036",
+    "protocolo": "2025-DEMO-036",
+    "data": "2025-12-10",
+    "horario": "13:35",
+    "createdAt": "2025-12-10T13:35:00",
+    "setor": "Brazlândia",
+    "meio": "Presencialmente",
+    "meioOutro": "",
+    "nome": "Antônia Gomes",
+    "cpf": "",
+    "telefone": "(61) 9 8035-0360",
+    "assuntos": [
+      "Emissão de Documento",
+      "Cadastro Agropecuário"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Dúvida sobre exigências sanitárias para vacinação.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-037",
+    "protocolo": "2025-DEMO-037",
+    "data": "2025-12-12",
+    "horario": "10:48",
+    "createdAt": "2025-12-12T10:48:00",
+    "setor": "Taguatinga",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Adriana Lopes",
+    "cpf": "",
+    "telefone": "(61) 9 8036-0370",
+    "assuntos": [
+      "Solicitação de GTA",
+      "Trânsito Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Solicitação de informações sobre SISBRAVET.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-038",
+    "protocolo": "2025-DEMO-038",
+    "data": "2025-12-14",
+    "horario": "17:01",
+    "createdAt": "2025-12-14T17:01:00",
+    "setor": "São Sebastião",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "João Lima",
+    "cpf": "",
+    "telefone": "(61) 9 8037-0380",
+    "assuntos": [
+      "Sanidade Animal",
+      "Fiscalização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Pedido de regularização de propriedade rural.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-039",
+    "protocolo": "2025-DEMO-039",
+    "data": "2025-12-16",
+    "horario": "14:14",
+    "createdAt": "2025-12-16T14:14:00",
+    "setor": "Guará",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Benedita Pereira",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Atualização Cadastral",
+      "Emissão de Documento"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Informações sobre trânsito interestadual de equinos.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-040",
+    "protocolo": "2025-DEMO-040",
+    "data": "2025-12-18",
+    "horario": "11:27",
+    "createdAt": "2025-12-18T11:27:00",
+    "setor": "Ceilândia",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "Fábio Nascimento",
+    "cpf": "",
+    "telefone": "(61) 9 8039-0400",
+    "assuntos": [
+      "Cadastro Agropecuário"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Consulta sobre regularização de abate doméstico.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-041",
+    "protocolo": "2025-DEMO-041",
+    "data": "2025-12-20",
+    "horario": "08:40",
+    "createdAt": "2025-12-20T08:40:00",
+    "setor": "Sede",
+    "meio": "E-mail",
+    "meioOutro": "",
+    "nome": "Ana Costa",
+    "cpf": "",
+    "telefone": "(61) 9 8040-0410",
+    "assuntos": [
+      "Emissão de Documento"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Solicitação de vistoria para certificação.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-042",
+    "protocolo": "2025-DEMO-042",
+    "data": "2025-12-22",
+    "horario": "15:53",
+    "createdAt": "2025-12-22T15:53:00",
+    "setor": "Planaltina",
+    "meio": "Presencialmente",
+    "meioOutro": "",
+    "nome": "Raimundo Costa",
+    "cpf": "",
+    "telefone": "(61) 9 8041-0420",
+    "assuntos": [
+      "Denúncia/Manifestação"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Informações sobre cadastro de apicultura.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-043",
+    "protocolo": "2025-DEMO-043",
+    "data": "2025-12-24",
+    "horario": "12:06",
+    "createdAt": "2025-12-24T12:06:00",
+    "setor": "Gama",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Rosane Carvalho",
+    "cpf": "",
+    "telefone": "(61) 9 8042-0430",
+    "assuntos": [
+      "Atualização Cadastral"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Dúvida sobre vacinação obrigatória do rebanho.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-044",
+    "protocolo": "2025-DEMO-044",
+    "data": "2025-12-26",
+    "horario": "09:19",
+    "createdAt": "2025-12-26T09:19:00",
+    "setor": "Sobradinho",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "Roberto Souza",
+    "cpf": "",
+    "telefone": "(61) 9 8043-0440",
+    "assuntos": [
+      "Declaração de Atualização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Solicitação de declaração de sanidade do rebanho.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-045",
+    "protocolo": "2025-DEMO-045",
+    "data": "2025-12-28",
+    "horario": "16:32",
+    "createdAt": "2025-12-28T16:32:00",
+    "setor": "PAD-DF",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Aparecida Rodrigues",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Solicitação de GTA"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Orientação sobre bem-estar animal em criação comercial.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-046",
+    "protocolo": "2025-DEMO-046",
+    "data": "2025-12-30",
+    "horario": "13:45",
+    "createdAt": "2025-12-30T13:45:00",
+    "setor": "Brazlândia",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "Marcelo Vieira",
+    "cpf": "",
+    "telefone": "(61) 9 8045-0460",
+    "assuntos": [
+      "Trânsito Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Solicitação de atualização de cadastro rural.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-047",
+    "protocolo": "2026-DEMO-047",
+    "data": "2026-01-01",
+    "horario": "10:58",
+    "createdAt": "2026-01-01T10:58:00",
+    "setor": "Taguatinga",
+    "meio": "E-mail",
+    "meioOutro": "",
+    "nome": "Luiz Ribeiro",
+    "cpf": "",
+    "telefone": "(61) 9 8046-0470",
+    "assuntos": [
+      "Sanidade Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Emissão de GTA para trânsito de bovinos.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-048",
+    "protocolo": "2026-DEMO-048",
+    "data": "2026-01-03",
+    "horario": "17:11",
+    "createdAt": "2026-01-03T17:11:00",
+    "setor": "São Sebastião",
+    "meio": "Presencialmente",
+    "meioOutro": "",
+    "nome": "Manoel Ferreira",
+    "cpf": "",
+    "telefone": "(61) 9 8047-0480",
+    "assuntos": [
+      "Fiscalização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Denúncia de transporte irregular de animais.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-049",
+    "protocolo": "2026-DEMO-049",
+    "data": "2026-01-05",
+    "horario": "14:24",
+    "createdAt": "2026-01-05T14:24:00",
+    "setor": "Guará",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Sílvia Almeida",
+    "cpf": "",
+    "telefone": "(61) 9 8048-0490",
+    "assuntos": [
+      "Bem-Estar Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Cadastro de novo estabelecimento apícola.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-050",
+    "protocolo": "2026-DEMO-050",
+    "data": "2026-01-07",
+    "horario": "11:37",
+    "createdAt": "2026-01-07T11:37:00",
+    "setor": "Ceilândia",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "Conceição Santos",
+    "cpf": "",
+    "telefone": "(61) 9 8049-0500",
+    "assuntos": [
+      "Emissão de Documento",
+      "Cadastro Agropecuário"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Atualização de endereço e espécies criadas.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-051",
+    "protocolo": "2026-DEMO-051",
+    "data": "2026-01-09",
+    "horario": "08:50",
+    "createdAt": "2026-01-09T08:50:00",
+    "setor": "Sede",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Teresinha Lima",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Solicitação de GTA",
+      "Trânsito Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Dúvida sobre exigências sanitárias para vacinação.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-052",
+    "protocolo": "2026-DEMO-052",
+    "data": "2026-01-11",
+    "horario": "15:03",
+    "createdAt": "2026-01-11T15:03:00",
+    "setor": "Planaltina",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "Carlos Ferreira",
+    "cpf": "",
+    "telefone": "(61) 9 8051-0520",
+    "assuntos": [
+      "Sanidade Animal",
+      "Fiscalização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Solicitação de informações sobre SISBRAVET.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-053",
+    "protocolo": "2026-DEMO-053",
+    "data": "2026-01-13",
+    "horario": "12:16",
+    "createdAt": "2026-01-13T12:16:00",
+    "setor": "Gama",
+    "meio": "E-mail",
+    "meioOutro": "",
+    "nome": "Francisco Alves",
+    "cpf": "",
+    "telefone": "(61) 9 8052-0530",
+    "assuntos": [
+      "Atualização Cadastral",
+      "Emissão de Documento"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Pedido de regularização de propriedade rural.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-054",
+    "protocolo": "2026-DEMO-054",
+    "data": "2026-01-15",
+    "horario": "09:29",
+    "createdAt": "2026-01-15T09:29:00",
+    "setor": "Sobradinho",
+    "meio": "Presencialmente",
+    "meioOutro": "",
+    "nome": "Wagner da Silva",
+    "cpf": "",
+    "telefone": "(61) 9 8053-0540",
+    "assuntos": [
+      "Cadastro Agropecuário"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Informações sobre trânsito interestadual de equinos.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-055",
+    "protocolo": "2026-DEMO-055",
+    "data": "2026-01-17",
+    "horario": "16:42",
+    "createdAt": "2026-01-17T16:42:00",
+    "setor": "PAD-DF",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Maria Oliveira",
+    "cpf": "",
+    "telefone": "(61) 9 8054-0550",
+    "assuntos": [
+      "Emissão de Documento"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Consulta sobre regularização de abate doméstico.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-056",
+    "protocolo": "2026-DEMO-056",
+    "data": "2026-01-19",
+    "horario": "13:55",
+    "createdAt": "2026-01-19T13:55:00",
+    "setor": "Brazlândia",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "Antônia Gomes",
+    "cpf": "",
+    "telefone": "(61) 9 8055-0560",
+    "assuntos": [
+      "Denúncia/Manifestação"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Solicitação de vistoria para certificação.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-057",
+    "protocolo": "2026-DEMO-057",
+    "data": "2026-01-21",
+    "horario": "10:08",
+    "createdAt": "2026-01-21T10:08:00",
+    "setor": "Taguatinga",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Adriana Lopes",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Atualização Cadastral"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Informações sobre cadastro de apicultura.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-058",
+    "protocolo": "2026-DEMO-058",
+    "data": "2026-01-23",
+    "horario": "17:21",
+    "createdAt": "2026-01-23T17:21:00",
+    "setor": "São Sebastião",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "João Lima",
+    "cpf": "",
+    "telefone": "(61) 9 8057-0580",
+    "assuntos": [
+      "Declaração de Atualização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Dúvida sobre vacinação obrigatória do rebanho.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-059",
+    "protocolo": "2026-DEMO-059",
+    "data": "2026-01-25",
+    "horario": "14:34",
+    "createdAt": "2026-01-25T14:34:00",
+    "setor": "Guará",
+    "meio": "E-mail",
+    "meioOutro": "",
+    "nome": "Benedita Pereira",
+    "cpf": "",
+    "telefone": "(61) 9 8058-0590",
+    "assuntos": [
+      "Solicitação de GTA"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Solicitação de declaração de sanidade do rebanho.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-060",
+    "protocolo": "2026-DEMO-060",
+    "data": "2026-01-27",
+    "horario": "11:47",
+    "createdAt": "2026-01-27T11:47:00",
+    "setor": "Ceilândia",
+    "meio": "Presencialmente",
+    "meioOutro": "",
+    "nome": "Fábio Nascimento",
+    "cpf": "",
+    "telefone": "(61) 9 8059-0600",
+    "assuntos": [
+      "Trânsito Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Orientação sobre bem-estar animal em criação comercial.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-061",
+    "protocolo": "2026-DEMO-061",
+    "data": "2026-01-29",
+    "horario": "08:00",
+    "createdAt": "2026-01-29T08:00:00",
+    "setor": "Sede",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Ana Costa",
+    "cpf": "",
+    "telefone": "(61) 9 8060-0610",
+    "assuntos": [
+      "Sanidade Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Solicitação de atualização de cadastro rural.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-062",
+    "protocolo": "2026-DEMO-062",
+    "data": "2026-01-31",
+    "horario": "15:13",
+    "createdAt": "2026-01-31T15:13:00",
+    "setor": "Planaltina",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "Raimundo Costa",
+    "cpf": "",
+    "telefone": "(61) 9 8061-0620",
+    "assuntos": [
+      "Fiscalização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Emissão de GTA para trânsito de bovinos.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-063",
+    "protocolo": "2026-DEMO-063",
+    "data": "2026-02-02",
+    "horario": "12:26",
+    "createdAt": "2026-02-02T12:26:00",
+    "setor": "Gama",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Rosane Carvalho",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Bem-Estar Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Denúncia de transporte irregular de animais.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-064",
+    "protocolo": "2026-DEMO-064",
+    "data": "2026-02-04",
+    "horario": "09:39",
+    "createdAt": "2026-02-04T09:39:00",
+    "setor": "Sobradinho",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "Roberto Souza",
+    "cpf": "",
+    "telefone": "(61) 9 8063-0640",
+    "assuntos": [
+      "Emissão de Documento",
+      "Cadastro Agropecuário"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Cadastro de novo estabelecimento apícola.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-065",
+    "protocolo": "2026-DEMO-065",
+    "data": "2026-02-06",
+    "horario": "16:52",
+    "createdAt": "2026-02-06T16:52:00",
+    "setor": "PAD-DF",
+    "meio": "E-mail",
+    "meioOutro": "",
+    "nome": "Aparecida Rodrigues",
+    "cpf": "",
+    "telefone": "(61) 9 8064-0650",
+    "assuntos": [
+      "Solicitação de GTA",
+      "Trânsito Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Atualização de endereço e espécies criadas.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-066",
+    "protocolo": "2026-DEMO-066",
+    "data": "2026-02-08",
+    "horario": "13:05",
+    "createdAt": "2026-02-08T13:05:00",
+    "setor": "Brazlândia",
+    "meio": "Presencialmente",
+    "meioOutro": "",
+    "nome": "Marcelo Vieira",
+    "cpf": "",
+    "telefone": "(61) 9 8065-0660",
+    "assuntos": [
+      "Sanidade Animal",
+      "Fiscalização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Dúvida sobre exigências sanitárias para vacinação.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-067",
+    "protocolo": "2026-DEMO-067",
+    "data": "2026-02-10",
+    "horario": "10:18",
+    "createdAt": "2026-02-10T10:18:00",
+    "setor": "Taguatinga",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Luiz Ribeiro",
+    "cpf": "",
+    "telefone": "(61) 9 8066-0670",
+    "assuntos": [
+      "Atualização Cadastral",
+      "Emissão de Documento"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Solicitação de informações sobre SISBRAVET.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-068",
+    "protocolo": "2026-DEMO-068",
+    "data": "2026-02-12",
+    "horario": "17:31",
+    "createdAt": "2026-02-12T17:31:00",
+    "setor": "São Sebastião",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "Manoel Ferreira",
+    "cpf": "",
+    "telefone": "(61) 9 8067-0680",
+    "assuntos": [
+      "Cadastro Agropecuário"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Pedido de regularização de propriedade rural.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-069",
+    "protocolo": "2026-DEMO-069",
+    "data": "2026-02-14",
+    "horario": "14:44",
+    "createdAt": "2026-02-14T14:44:00",
+    "setor": "Guará",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Sílvia Almeida",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Emissão de Documento"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Informações sobre trânsito interestadual de equinos.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-070",
+    "protocolo": "2026-DEMO-070",
+    "data": "2026-02-16",
+    "horario": "11:57",
+    "createdAt": "2026-02-16T11:57:00",
+    "setor": "Ceilândia",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "Conceição Santos",
+    "cpf": "",
+    "telefone": "(61) 9 8069-0700",
+    "assuntos": [
+      "Denúncia/Manifestação"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Consulta sobre regularização de abate doméstico.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-071",
+    "protocolo": "2026-DEMO-071",
+    "data": "2026-02-18",
+    "horario": "08:10",
+    "createdAt": "2026-02-18T08:10:00",
+    "setor": "Sede",
+    "meio": "E-mail",
+    "meioOutro": "",
+    "nome": "Teresinha Lima",
+    "cpf": "",
+    "telefone": "(61) 9 8070-0710",
+    "assuntos": [
+      "Atualização Cadastral"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Solicitação de vistoria para certificação.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-072",
+    "protocolo": "2026-DEMO-072",
+    "data": "2026-02-20",
+    "horario": "15:23",
+    "createdAt": "2026-02-20T15:23:00",
+    "setor": "Planaltina",
+    "meio": "Presencialmente",
+    "meioOutro": "",
+    "nome": "Carlos Ferreira",
+    "cpf": "",
+    "telefone": "(61) 9 8071-0720",
+    "assuntos": [
+      "Declaração de Atualização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Informações sobre cadastro de apicultura.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-073",
+    "protocolo": "2026-DEMO-073",
+    "data": "2026-02-22",
+    "horario": "12:36",
+    "createdAt": "2026-02-22T12:36:00",
+    "setor": "Gama",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Francisco Alves",
+    "cpf": "",
+    "telefone": "(61) 9 8072-0730",
+    "assuntos": [
+      "Solicitação de GTA"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Dúvida sobre vacinação obrigatória do rebanho.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-074",
+    "protocolo": "2026-DEMO-074",
+    "data": "2026-02-24",
+    "horario": "09:49",
+    "createdAt": "2026-02-24T09:49:00",
+    "setor": "Sobradinho",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "Wagner da Silva",
+    "cpf": "",
+    "telefone": "(61) 9 8073-0740",
+    "assuntos": [
+      "Trânsito Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Solicitação de declaração de sanidade do rebanho.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-075",
+    "protocolo": "2026-DEMO-075",
+    "data": "2026-02-26",
+    "horario": "16:02",
+    "createdAt": "2026-02-26T16:02:00",
+    "setor": "PAD-DF",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Maria Oliveira",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Sanidade Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Orientação sobre bem-estar animal em criação comercial.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-076",
+    "protocolo": "2026-DEMO-076",
+    "data": "2026-02-28",
+    "horario": "13:15",
+    "createdAt": "2026-02-28T13:15:00",
+    "setor": "Brazlândia",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "Antônia Gomes",
+    "cpf": "",
+    "telefone": "(61) 9 8075-0760",
+    "assuntos": [
+      "Fiscalização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Solicitação de atualização de cadastro rural.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-077",
+    "protocolo": "2026-DEMO-077",
+    "data": "2026-03-02",
+    "horario": "10:28",
+    "createdAt": "2026-03-02T10:28:00",
+    "setor": "Taguatinga",
+    "meio": "E-mail",
+    "meioOutro": "",
+    "nome": "Adriana Lopes",
+    "cpf": "",
+    "telefone": "(61) 9 8076-0770",
+    "assuntos": [
+      "Bem-Estar Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Emissão de GTA para trânsito de bovinos.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-078",
+    "protocolo": "2026-DEMO-078",
+    "data": "2026-03-04",
+    "horario": "17:41",
+    "createdAt": "2026-03-04T17:41:00",
+    "setor": "São Sebastião",
+    "meio": "Presencialmente",
+    "meioOutro": "",
+    "nome": "João Lima",
+    "cpf": "",
+    "telefone": "(61) 9 8077-0780",
+    "assuntos": [
+      "Emissão de Documento",
+      "Cadastro Agropecuário"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Denúncia de transporte irregular de animais.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-079",
+    "protocolo": "2026-DEMO-079",
+    "data": "2026-03-06",
+    "horario": "14:54",
+    "createdAt": "2026-03-06T14:54:00",
+    "setor": "Guará",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Benedita Pereira",
+    "cpf": "",
+    "telefone": "(61) 9 8078-0790",
+    "assuntos": [
+      "Solicitação de GTA",
+      "Trânsito Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Cadastro de novo estabelecimento apícola.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-080",
+    "protocolo": "2026-DEMO-080",
+    "data": "2026-03-08",
+    "horario": "11:07",
+    "createdAt": "2026-03-08T11:07:00",
+    "setor": "Ceilândia",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "Fábio Nascimento",
+    "cpf": "",
+    "telefone": "(61) 9 8079-0800",
+    "assuntos": [
+      "Sanidade Animal",
+      "Fiscalização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Atualização de endereço e espécies criadas.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-081",
+    "protocolo": "2026-DEMO-081",
+    "data": "2026-03-10",
+    "horario": "08:20",
+    "createdAt": "2026-03-10T08:20:00",
+    "setor": "Sede",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Ana Costa",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Atualização Cadastral",
+      "Emissão de Documento"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Dúvida sobre exigências sanitárias para vacinação.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-082",
+    "protocolo": "2026-DEMO-082",
+    "data": "2026-03-12",
+    "horario": "15:33",
+    "createdAt": "2026-03-12T15:33:00",
+    "setor": "Planaltina",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "Raimundo Costa",
+    "cpf": "",
+    "telefone": "(61) 9 8081-0820",
+    "assuntos": [
+      "Cadastro Agropecuário"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Solicitação de informações sobre SISBRAVET.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-083",
+    "protocolo": "2026-DEMO-083",
+    "data": "2026-03-14",
+    "horario": "12:46",
+    "createdAt": "2026-03-14T12:46:00",
+    "setor": "Gama",
+    "meio": "E-mail",
+    "meioOutro": "",
+    "nome": "Rosane Carvalho",
+    "cpf": "",
+    "telefone": "(61) 9 8082-0830",
+    "assuntos": [
+      "Emissão de Documento"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Pedido de regularização de propriedade rural.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-084",
+    "protocolo": "2026-DEMO-084",
+    "data": "2026-03-16",
+    "horario": "09:59",
+    "createdAt": "2026-03-16T09:59:00",
+    "setor": "Sobradinho",
+    "meio": "Presencialmente",
+    "meioOutro": "",
+    "nome": "Roberto Souza",
+    "cpf": "",
+    "telefone": "(61) 9 8083-0840",
+    "assuntos": [
+      "Denúncia/Manifestação"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Informações sobre trânsito interestadual de equinos.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-085",
+    "protocolo": "2026-DEMO-085",
+    "data": "2026-03-18",
+    "horario": "16:12",
+    "createdAt": "2026-03-18T16:12:00",
+    "setor": "PAD-DF",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Aparecida Rodrigues",
+    "cpf": "",
+    "telefone": "(61) 9 8084-0850",
+    "assuntos": [
+      "Atualização Cadastral"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Consulta sobre regularização de abate doméstico.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-086",
+    "protocolo": "2026-DEMO-086",
+    "data": "2026-03-20",
+    "horario": "13:25",
+    "createdAt": "2026-03-20T13:25:00",
+    "setor": "Brazlândia",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "Marcelo Vieira",
+    "cpf": "",
+    "telefone": "(61) 9 8085-0860",
+    "assuntos": [
+      "Declaração de Atualização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Solicitação de vistoria para certificação.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-087",
+    "protocolo": "2026-DEMO-087",
+    "data": "2026-03-22",
+    "horario": "10:38",
+    "createdAt": "2026-03-22T10:38:00",
+    "setor": "Taguatinga",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Luiz Ribeiro",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Solicitação de GTA"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Informações sobre cadastro de apicultura.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-088",
+    "protocolo": "2026-DEMO-088",
+    "data": "2026-03-24",
+    "horario": "17:51",
+    "createdAt": "2026-03-24T17:51:00",
+    "setor": "São Sebastião",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "Manoel Ferreira",
+    "cpf": "",
+    "telefone": "(61) 9 8087-0880",
+    "assuntos": [
+      "Trânsito Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Dúvida sobre vacinação obrigatória do rebanho.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-089",
+    "protocolo": "2026-DEMO-089",
+    "data": "2026-03-26",
+    "horario": "14:04",
+    "createdAt": "2026-03-26T14:04:00",
+    "setor": "Guará",
+    "meio": "E-mail",
+    "meioOutro": "",
+    "nome": "Sílvia Almeida",
+    "cpf": "",
+    "telefone": "(61) 9 8088-0890",
+    "assuntos": [
+      "Sanidade Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Solicitação de declaração de sanidade do rebanho.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-090",
+    "protocolo": "2026-DEMO-090",
+    "data": "2026-03-28",
+    "horario": "11:17",
+    "createdAt": "2026-03-28T11:17:00",
+    "setor": "Ceilândia",
+    "meio": "Presencialmente",
+    "meioOutro": "",
+    "nome": "Conceição Santos",
+    "cpf": "",
+    "telefone": "(61) 9 8089-0900",
+    "assuntos": [
+      "Fiscalização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Orientação sobre bem-estar animal em criação comercial.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-091",
+    "protocolo": "2026-DEMO-091",
+    "data": "2026-03-30",
+    "horario": "08:30",
+    "createdAt": "2026-03-30T08:30:00",
+    "setor": "Sede",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Teresinha Lima",
+    "cpf": "",
+    "telefone": "(61) 9 8090-0910",
+    "assuntos": [
+      "Bem-Estar Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Solicitação de atualização de cadastro rural.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-092",
+    "protocolo": "2026-DEMO-092",
+    "data": "2026-04-01",
+    "horario": "15:43",
+    "createdAt": "2026-04-01T15:43:00",
+    "setor": "Planaltina",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "Carlos Ferreira",
+    "cpf": "",
+    "telefone": "(61) 9 8091-0920",
+    "assuntos": [
+      "Emissão de Documento",
+      "Cadastro Agropecuário"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Emissão de GTA para trânsito de bovinos.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-093",
+    "protocolo": "2026-DEMO-093",
+    "data": "2026-04-03",
+    "horario": "12:56",
+    "createdAt": "2026-04-03T12:56:00",
+    "setor": "Gama",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Francisco Alves",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Solicitação de GTA",
+      "Trânsito Animal"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Denúncia de transporte irregular de animais.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-094",
+    "protocolo": "2026-DEMO-094",
+    "data": "2026-04-05",
+    "horario": "09:09",
+    "createdAt": "2026-04-05T09:09:00",
+    "setor": "Sobradinho",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "Wagner da Silva",
+    "cpf": "",
+    "telefone": "(61) 9 8093-0940",
+    "assuntos": [
+      "Sanidade Animal",
+      "Fiscalização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Cadastro de novo estabelecimento apícola.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-095",
+    "protocolo": "2026-DEMO-095",
+    "data": "2026-04-07",
+    "horario": "16:22",
+    "createdAt": "2026-04-07T16:22:00",
+    "setor": "PAD-DF",
+    "meio": "E-mail",
+    "meioOutro": "",
+    "nome": "Maria Oliveira",
+    "cpf": "",
+    "telefone": "(61) 9 8094-0950",
+    "assuntos": [
+      "Atualização Cadastral",
+      "Emissão de Documento"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Atualização de endereço e espécies criadas.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-096",
+    "protocolo": "2026-DEMO-096",
+    "data": "2026-04-09",
+    "horario": "13:35",
+    "createdAt": "2026-04-09T13:35:00",
+    "setor": "Brazlândia",
+    "meio": "Presencialmente",
+    "meioOutro": "",
+    "nome": "Antônia Gomes",
+    "cpf": "",
+    "telefone": "(61) 9 8095-0960",
+    "assuntos": [
+      "Cadastro Agropecuário"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 01",
+    "observacoes": "Dúvida sobre exigências sanitárias para vacinação.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-097",
+    "protocolo": "2026-DEMO-097",
+    "data": "2026-04-11",
+    "horario": "10:48",
+    "createdAt": "2026-04-11T10:48:00",
+    "setor": "Taguatinga",
+    "meio": "Telefone particular",
+    "meioOutro": "",
+    "nome": "Adriana Lopes",
+    "cpf": "",
+    "telefone": "(61) 9 8096-0970",
+    "assuntos": [
+      "Emissão de Documento"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Com pendência",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 02",
+    "observacoes": "Solicitação de informações sobre SISBRAVET.",
+    "motivoPendencia": "Aguardando documentação complementar.",
+    "superseded": false
+  },
+  {
+    "id": "demo-098",
+    "protocolo": "2026-DEMO-098",
+    "data": "2026-04-13",
+    "horario": "17:01",
+    "createdAt": "2026-04-13T17:01:00",
+    "setor": "São Sebastião",
+    "meio": "WhatsApp",
+    "meioOutro": "",
+    "nome": "João Lima",
+    "cpf": "",
+    "telefone": "(61) 9 8097-0980",
+    "assuntos": [
+      "Denúncia/Manifestação"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Encaminhado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 03",
+    "observacoes": "Pedido de regularização de propriedade rural.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-099",
+    "protocolo": "2026-DEMO-099",
+    "data": "2026-04-15",
+    "horario": "14:14",
+    "createdAt": "2026-04-15T14:14:00",
+    "setor": "Guará",
+    "meio": "Outros",
+    "meioOutro": "",
+    "nome": "Benedita Pereira",
+    "cpf": "",
+    "telefone": "",
+    "assuntos": [
+      "Atualização Cadastral"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Cancelado",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 04",
+    "observacoes": "Informações sobre trânsito interestadual de equinos.",
+    "motivoPendencia": "",
+    "superseded": false
+  },
+  {
+    "id": "demo-100",
+    "protocolo": "2026-DEMO-100",
+    "data": "2026-04-17",
+    "horario": "11:27",
+    "createdAt": "2026-04-17T11:27:00",
+    "setor": "Ceilândia",
+    "meio": "Telefone institucional",
+    "meioOutro": "",
+    "nome": "Fábio Nascimento",
+    "cpf": "",
+    "telefone": "(61) 9 8099-1000",
+    "assuntos": [
+      "Declaração de Atualização"
+    ],
+    "outrasDemandas": "",
+    "resolucao": "Resolvido",
+    "resolucaoTimestamp": null,
+    "responsavel": "Agente Demo 05",
+    "observacoes": "Consulta sobre regularização de abate doméstico.",
+    "motivoPendencia": "",
+    "superseded": false
+  }
+];
+  /* Pré-carregar dados demo no localStorage */
+  try { localStorage.removeItem("disaf_fb_url"); } catch(e) {}
+  try { localStorage.setItem("disaf_at",   JSON.stringify(DEMO)); } catch(e) {}
+  try { localStorage.setItem("disaf_resp", JSON.stringify(
+    ["Agente Demo 01","Agente Demo 02","Agente Demo 03","Agente Demo 04","Agente Demo 05"]
+  )); } catch(e) {}
+
+  window.addEventListener('load', function() {
+    if (typeof loadLocal  === 'function') loadLocal();
+    if (typeof renderMain === 'function') renderMain();
+
+    /* ── Modo somente-leitura: bloquear escritas ── */
+    if (typeof saveLocal === 'function') window.saveLocal = function() {};
+    if (typeof fbPut     === 'function') window.fbPut     = function() {};
+    if (typeof fbPush    === 'function') window.fbPush    = function() {};
+
+    var _rdToast = function() {
+      var t = document.createElement('div');
+      t.style.cssText = 'position:fixed;top:80px;left:50%;transform:translateX(-50%);'
+        + 'background:#1d4ed8;color:white;font-family:system-ui;font-size:13px;'
+        + 'font-weight:600;padding:10px 20px;border-radius:100px;z-index:9999;'
+        + 'white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;';
+      t.textContent = '🔒 Portfólio — somente visualização';
+      document.body.appendChild(t);
+      setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); }, 2800);
+    };
+    if (typeof submitForm === 'function') window.submitForm = _rdToast;
+    if (typeof delAtend   === 'function') window.delAtend   = _rdToast;
+    if (typeof saveResp   === 'function') window.saveResp   = function() {};
+  });
+})();
+</script>
+</body>
+</html>

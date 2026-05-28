@@ -1,0 +1,116 @@
+{
+  "generated": "2026-05-28",
+  "lgpd_basis": "Anonimização — LGPD art.5,XI e art.12",
+  "method": {
+    "cpf": "hash SHA-256 → dígitos verificadores recalculados",
+    "names": "banco sintético determinístico; empresas com razão social fictícia",
+    "phones": "DDD real do DF/GO, número aleatório determinístico",
+    "prop_codes": "hash → 8 dígitos",
+    "dec_coords": "noise gaussiano ±0.008° (~900m), polígonos preservados",
+    "int_coords": "noise ±80 unidades HEAT_DATA (~900m)"
+  },
+  "protected": [
+    "DF_RA_POLYGONS_2026",
+    "maps.r (regiões administrativas DF)",
+    "esp_names (espécies animais)"
+  ],
+  "files": [
+    {
+      "file": "1. GTA_Dashboard - Light.html",
+      "cpfs": 0,
+      "names": 0,
+      "phones": 0,
+      "prop_codes": 0,
+      "protocols": 0,
+      "dec_coords": 0,
+      "int_coords": 0,
+      "kb": 3858.3
+    },
+    {
+      "file": "1. REB_Dashboard - Light.html",
+      "cpfs": 0,
+      "names": 0,
+      "phones": 0,
+      "prop_codes": 0,
+      "protocols": 0,
+      "dec_coords": 19,
+      "int_coords": 40427,
+      "kb": 3204.9
+    },
+    {
+      "file": "GTA_Interestadual_FINAL.html",
+      "cpfs": 1,
+      "names": 3361,
+      "phones": 0,
+      "prop_codes": 0,
+      "protocols": 0,
+      "dec_coords": 0,
+      "int_coords": 0,
+      "kb": 1761.8
+    },
+    {
+      "file": "almoxarifadodisaf.html",
+      "cpfs": 0,
+      "names": 0,
+      "phones": 0,
+      "prop_codes": 0,
+      "protocols": 0,
+      "dec_coords": 0,
+      "int_coords": 0,
+      "kb": 247.2
+    },
+    {
+      "file": "disaf_atendimentos(2).html",
+      "cpfs": 1,
+      "names": 5,
+      "phones": 1,
+      "prop_codes": 0,
+      "protocols": 0,
+      "dec_coords": 0,
+      "int_coords": 0,
+      "kb": 116.1
+    },
+    {
+      "file": "index.html",
+      "cpfs": 1,
+      "names": 5,
+      "phones": 1,
+      "prop_codes": 0,
+      "protocols": 0,
+      "dec_coords": 0,
+      "int_coords": 0,
+      "kb": 112.2
+    },
+    {
+      "file": "dashboard-sisbravet.html",
+      "cpfs": 0,
+      "names": 51,
+      "phones": 0,
+      "prop_codes": 0,
+      "protocols": 25,
+      "dec_coords": 26,
+      "int_coords": 0,
+      "kb": 182.3
+    },
+    {
+      "file": "dashboard_supervisao_SDA_v2.4.html",
+      "cpfs": 0,
+      "names": 0,
+      "phones": 0,
+      "prop_codes": 0,
+      "protocols": 0,
+      "dec_coords": 0,
+      "int_coords": 0,
+      "kb": 126.9
+    }
+  ],
+  "totals": {
+    "cpfs": 3,
+    "names": 3422,
+    "phones": 2,
+    "protocols": 25,
+    "prop_codes": 0,
+    "dec_coords": 45,
+    "int_coords": 40427
+  }
+}

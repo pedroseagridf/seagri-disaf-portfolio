@@ -1,0 +1,3077 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<!-- ================================================================
+     DADOS DE DEMONSTRAÇÃO — PORTFÓLIO PÚBLICO
+     CPFs, nomes, estabelecimentos, coordenadas e telefones são
+     sintéticos. Sanitizado em conformidade com LGPD art.5,XI / art.12
+     ================================================================ -->
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SISBRAVET — Dashboard Epidemiológico | DISAF-DF</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --green-deep:  #1A5C34; --green-mid: #2E7D52; --green-light: #4CAF78;
+      --green-pale:  #E8F5EE; --amber: #D97706; --amber-pale: #FEF3C7;
+      --coral:       #DC2626; --coral-pale: #FEE2E2;
+      --sky:         #0369A1; --sky-pale: #E0F2FE;
+      --purple:      #7C3AED; --purple-pale: #EDE9FE;
+      --teal:        #0F766E; --teal-pale: #CCFBF1;
+      --bg:          #F0F4F2; --surface: #FFFFFF; --surface-2: #F7FAF8;
+      --border:      #D1E3D8; --txt-h: #0F2D1C; --txt-main: #1C3A27;
+      --txt-muted:   #5A7A65; --txt-faint: #8FA89A;
+      --shadow-sm:   0 1px 4px rgba(26,92,52,.08);
+      --shadow-md:   0 4px 20px rgba(26,92,52,.10);
+      --radius: 14px; --sidebar-w: 68px;
+      --font: 'Sora', system-ui, sans-serif; --t: .22s cubic-bezier(.4,0,.2,1);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--font); background: var(--bg); color: var(--txt-main); min-height: 100vh; font-size: 14px; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      position: fixed; top: 0; left: 0; width: var(--sidebar-w); height: 100vh;
+      background: var(--green-deep); display: flex; flex-direction: column;
+      align-items: center; padding: 20px 0 24px; gap: 6px; z-index: 200;
+      box-shadow: 3px 0 20px rgba(0,0,0,.15);
+    }
+    .sidebar-logo { width: 40px; height: 40px; border-radius: 10px; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 8px; border: 1.5px solid rgba(255,255,255,.18); }
+    .sidebar-divider { width: 32px; height: 1px; background: rgba(255,255,255,.12); margin: 6px 0; }
+    .nav-btn { width: 44px; height: 44px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; transition: var(--t); color: rgba(255,255,255,.5); position: relative; border: none; background: transparent; }
+    .nav-btn:hover { background: rgba(255,255,255,.1); color: #fff; transform: scale(1.06); }
+    .nav-btn.active { background: rgba(255,255,255,.16); color: #fff; }
+    .nav-btn .tip { position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); background: var(--txt-h); color: #fff; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 6px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .18s; z-index: 999; }
+    .nav-btn:hover .tip { opacity: 1; }
+    .sidebar-spacer { flex: 1; }
+
+    /* ── Layout ── */
+    .main { margin-left: var(--sidebar-w); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── Topbar ── */
+    .topbar { position: sticky; top: 0; z-index: 100; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 32px; display: flex; align-items: center; justify-content: space-between; height: 62px; box-shadow: var(--shadow-sm); }
+    .topbar-brand { display: flex; align-items: center; gap: 14px; }
+    .topbar-brand-icon { width: 36px; height: 36px; border-radius: 9px; background: var(--green-deep); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .topbar-brand-text h2 { font-size: 15px; font-weight: 700; color: var(--green-deep); letter-spacing: -.3px; }
+    .topbar-brand-text p  { font-size: 11px; color: var(--txt-muted); }
+    .topbar-center { display: flex; gap: 4px; }
+    .tab-btn { padding: 6px 16px; border-radius: 8px; border: none; background: transparent; font-family: var(--font); font-size: 13px; font-weight: 500; color: var(--txt-muted); cursor: pointer; transition: var(--t); }
+    .tab-btn:hover { background: var(--green-pale); color: var(--green-deep); }
+    .tab-btn.active { background: var(--green-pale); color: var(--green-deep); font-weight: 600; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .badge-org { padding: 4px 12px; border-radius: 20px; background: var(--green-pale); border: 1px solid var(--border); font-size: 11px; font-weight: 600; color: var(--green-deep); }
+    .badge-period { display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; background: var(--amber-pale); border: 1px solid #FDE68A; font-size: 11px; font-weight: 600; color: var(--amber); }
+    .badge-period::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); animation: pulse 2s infinite; }
+
+    /* ── Tab panels ── */
+    .tab-panel { display: none; padding: 28px 32px 60px; flex: 1; }
+    #mapContainer { width:100%; height:500px; border-radius:12px; overflow:hidden; border:1px solid var(--border); }
+    .tab-panel.active { display: block; }
+
+    /* ── Section header ── */
+    .section-header { margin-bottom: 20px; }
+    .section-header h1 { font-size: 22px; font-weight: 700; color: var(--txt-h); letter-spacing: -.4px; }
+    .section-header p  { font-size: 13px; color: var(--txt-muted); margin-top: 3px; }
+
+    /* ── KPI ── */
+    .kpi-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px; }
+    .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .kpi-grid-5 .kpi-card:nth-child(1){animation-delay:.04s} .kpi-grid-5 .kpi-card:nth-child(2){animation-delay:.10s}
+    .kpi-grid-5 .kpi-card:nth-child(3){animation-delay:.16s} .kpi-grid-5 .kpi-card:nth-child(4){animation-delay:.22s}
+    .kpi-grid-5 .kpi-card:nth-child(5){animation-delay:.28s}
+    .kpi-grid-4 .kpi-card:nth-child(1){animation-delay:.04s} .kpi-grid-4 .kpi-card:nth-child(2){animation-delay:.10s}
+    .kpi-grid-4 .kpi-card:nth-child(3){animation-delay:.16s} .kpi-grid-4 .kpi-card:nth-child(4){animation-delay:.22s}
+    .kpi-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 20px 20px 18px; box-shadow: var(--shadow-sm); transition: box-shadow var(--t), transform var(--t); opacity: 0; animation: slideUp .45s forwards; }
+    .kpi-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .kpi-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+    .kpi-icon.green  { background: var(--green-pale); } .kpi-icon.coral  { background: var(--coral-pale); }
+    .kpi-icon.sky    { background: var(--sky-pale); }  .kpi-icon.amber  { background: var(--amber-pale); }
+    .kpi-icon.purple { background: var(--purple-pale); } .kpi-icon.teal { background: var(--teal-pale); }
+    .kpi-badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; letter-spacing: .3px; }
+    .kpi-badge.green  { background: var(--green-pale); color: var(--green-mid); }
+    .kpi-badge.coral  { background: var(--coral-pale); color: var(--coral); }
+    .kpi-badge.sky    { background: var(--sky-pale);   color: var(--sky); }
+    .kpi-badge.amber  { background: var(--amber-pale); color: var(--amber); }
+    .kpi-badge.purple { background: var(--purple-pale);color: var(--purple); }
+    .kpi-badge.teal   { background: var(--teal-pale);  color: var(--teal); }
+    .kpi-value { font-size: 32px; font-weight: 700; color: var(--txt-h); letter-spacing: -1px; line-height: 1; }
+    .kpi-label { font-size: 12px; color: var(--txt-muted); margin-top: 5px; font-weight: 500; }
+    .kpi-sub   { font-size: 11px; color: var(--txt-faint); margin-top: 4px; line-height: 1.4; }
+
+    /* ── Charts ── */
+    .charts-row    { display: grid; gap: 16px; margin-bottom: 24px; }
+    .row-2         { grid-template-columns: 1.6fr 1fr; }
+    .row-2b        { grid-template-columns: 1fr 1fr; }
+    .row-3         { grid-template-columns: 1fr 1fr 1fr; }
+    .chart-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm); padding: 22px 24px; opacity: 0; animation: slideUp .5s forwards; }
+    /* Botão de exportar imagem do gráfico (boletim epidemiológico) — injetado via JS no card-head.
+       Fica como flex item no fluxo (não absoluto) para não sobrescrever card-legend quando esta existir. */
+    .chart-export-btn {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      padding: 4px 9px; font-size: 12px; cursor: pointer; color: var(--txt-muted);
+      transition: background .15s, color .15s, border-color .15s;
+      display: inline-flex; align-items: center; gap: 4px; line-height: 1;
+      flex-shrink: 0; align-self: flex-start; white-space: nowrap;
+    }
+    .chart-export-btn:hover { background: var(--green-pale); color: var(--green-mid); border-color: var(--green-mid); }
+    .chart-export-btn:active { transform: translateY(1px); }
+    .chart-card:nth-child(1){animation-delay:.30s} .chart-card:nth-child(2){animation-delay:.38s}
+    .chart-card:nth-child(3){animation-delay:.46s}
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 18px; gap: 12px; }
+    .card-head h3 { font-size: 14px; font-weight: 700; color: var(--txt-h); }
+    .card-head p  { font-size: 11px; color: var(--txt-muted); margin-top: 2px; line-height: 1.4; }
+    .card-legend  { display: flex; gap: 10px; flex-wrap: wrap; flex-shrink: 0; }
+    .legend-item  { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--txt-muted); white-space: nowrap; }
+    .legend-dot   { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+
+    /* ── Alert banner (focos ativos) ── */
+    .alert-banner {
+      display: flex; align-items: center; gap: 12px;
+      background: #FFF7ED; border: 1.5px solid #FED7AA;
+      border-radius: var(--radius); padding: 14px 20px;
+      margin-bottom: 20px;
+      opacity: 0; animation: slideUp .4s .05s forwards;
+    }
+    .alert-banner-icon { font-size: 20px; flex-shrink: 0; }
+    .alert-banner-text strong { font-size: 13px; font-weight: 700; color: #9A3412; }
+    .alert-banner-text p { font-size: 12px; color: #C2410C; margin-top: 2px; }
+    .alert-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .alert-tag { background: #FFEDD5; border: 1px solid #FED7AA; border-radius: 20px; padding: 2px 10px; font-size: 11px; font-weight: 600; color: #9A3412; }
+
+    /* ── Table ── */
+    .table-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm); overflow: hidden; opacity: 0; animation: slideUp .5s .50s forwards; }
+    .table-head-bar { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px 14px; border-bottom: 1px solid var(--border); }
+    .table-head-bar h3 { font-size: 14px; font-weight: 700; color: var(--txt-h); }
+    .table-head-bar p  { font-size: 11px; color: var(--txt-muted); }
+    .search-wrap { position: relative; }
+    .search-input { padding: 7px 12px 7px 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); font-family: var(--font); font-size: 12px; color: var(--txt-main); outline: none; width: 230px; transition: border var(--t); }
+    .search-input:focus { border-color: var(--green-mid); }
+    .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--txt-faint); font-size: 14px; pointer-events: none; }
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table thead tr { background: var(--surface-2); border-bottom: 1px solid var(--border); }
+    .data-table th { padding: 10px 14px; text-align: left; font-size: 10px; font-weight: 700; color: var(--txt-muted); letter-spacing: .6px; text-transform: uppercase; white-space: nowrap; }
+    .data-table th:first-child { padding-left: 24px; } .data-table th:last-child { padding-right: 24px; }
+    .data-table tbody tr { border-bottom: 1px solid var(--border); transition: background var(--t); cursor: default; }
+    .data-table tbody tr:last-child { border-bottom: none; }
+    .data-table tbody tr:hover { background: var(--green-pale); }
+    .data-table td { padding: 11px 14px; font-size: 12.5px; color: var(--txt-main); }
+    .data-table td:first-child { padding-left: 24px; font-family: monospace; font-size: 11px; color: var(--txt-muted); font-weight: 600; }
+    .data-table td:last-child { padding-right: 24px; }
+    .chip { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+    .chip.procedente   { background: var(--green-pale);  color: var(--green-mid); }
+    .chip.improcedente { background: var(--coral-pale);  color: var(--coral); }
+    .chip.sindrome     { background: var(--sky-pale);    color: var(--sky); }
+    .chip.doenca       { background: var(--amber-pale);  color: var(--amber); }
+    .chip.empty        { background: var(--surface-2);   color: var(--txt-faint); font-style: italic; font-weight: 400; }
+    /* investigação chips */
+    .chip.encerrada    { background: var(--green-pale);  color: var(--green-mid); }
+    .chip.em-evolucao  { background: #FEF9C3; color: #CA8A04; }
+    .chip.em-edicao    { background: var(--surface-2);   color: var(--txt-muted); }
+    .chip.registrada   { background: var(--sky-pale);    color: var(--sky); }
+    .chip.criada       { background: var(--purple-pale); color: var(--purple); }
+    .chip.foco         { background: #FEE2E2; color: #B91C1C; font-weight: 700; }
+    .chip.provavel     { background: var(--amber-pale);  color: var(--amber); }
+    .chip.descartada   { background: var(--green-pale);  color: var(--green-mid); }
+    .chip.confirmada   { background: #FEE2E2; color: #B91C1C; font-weight: 700; }
+    .chip.nao-conf     { background: var(--surface-2);   color: var(--txt-faint); }
+    /* Badge para investigações de vigilância ativa (sem notificação rastreável) */
+    .vigil-badge { display:inline-block; font-size:9.5px; font-weight:700; padding:2px 7px; border-radius:6px; background:var(--sky-pale); color:var(--sky); margin-left:6px; vertical-align:middle; letter-spacing:.3px; }
+    .table-footer { padding: 12px 24px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--surface-2); }
+    .table-footer span { font-size: 11px; color: var(--txt-muted); }
+
+    /* ── Tooltip ── */
+    #rowTooltip, #rowTooltipInv {
+      position: fixed; z-index: 9999; pointer-events: none;
+      opacity: 0; transition: opacity .16s ease; max-width: 390px; min-width: 270px;
+    }
+    #rowTooltip.visible, #rowTooltipInv.visible { opacity: 1; }
+
+    /* ── Toast (feedback de ação) ── */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 10000;
+      background: var(--green-deep); color: #fff;
+      padding: 12px 20px; border-radius: 10px;
+      font-family: var(--font); font-size: 13px; font-weight: 600;
+      box-shadow: 0 6px 24px rgba(26,92,52,.28), 0 2px 6px rgba(0,0,0,.10);
+      transform: translateY(120%); opacity: 0; pointer-events: none;
+      transition: transform .32s cubic-bezier(.4,0,.2,1), opacity .25s;
+      max-width: 360px;
+    }
+    #toast.visible { transform: translateY(0); opacity: 1; }
+    #toast.coral { background: var(--coral); }
+    #toast.amber { background: var(--amber); }
+    .rtt-inner { background: #fff; border: 1px solid var(--border); border-radius: 13px; box-shadow: 0 10px 36px rgba(26,92,52,.18), 0 2px 8px rgba(0,0,0,.08); padding: 16px 18px; font-family: var(--font); font-size: 12px; color: var(--txt-main); }
+    .rtt-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .rtt-proto   { font-family: monospace; font-size: 11px; font-weight: 700; color: var(--txt-muted); }
+    .rtt-especie { font-size: 12px; font-weight: 700; color: var(--txt-h); }
+    .rtt-section { margin-bottom: 10px; }
+    .rtt-section:last-child { margin-bottom: 0; }
+    .rtt-label { font-size: 9.5px; font-weight: 700; color: var(--txt-faint); letter-spacing: .6px; text-transform: uppercase; margin-bottom: 5px; }
+    .rtt-text  { font-size: 11.5px; color: var(--txt-main); line-height: 1.55; }
+    .rtt-text.alert { color: var(--coral); }
+    .rtt-tags  { display: flex; flex-wrap: wrap; gap: 4px; }
+    .rtt-tag   { background: var(--surface-2); border: 1px solid var(--border); border-radius: 20px; padding: 2px 9px; font-size: 10.5px; }
+    .rtt-empty { color: var(--txt-faint); font-style: italic; font-size: 11.5px; }
+    .rtt-footer { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; gap: 14px; flex-wrap: wrap; }
+    .rtt-meta { font-size: 10.5px; color: var(--txt-faint); }
+    .rtt-meta.highlight { color: var(--green-mid); font-weight: 600; }
+    .rtt-meta.alert { color: var(--coral); font-weight: 600; }
+
+    @keyframes slideUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .th-sort { cursor:pointer; user-select:none; white-space:nowrap; }
+    .drop-zone { border:2px dashed var(--border); border-radius:12px; padding:28px 20px; text-align:center; transition:all .2s; cursor:pointer; background:var(--surface-2); }
+    .drop-zone:hover, .drop-zone.drag-over { border-color:var(--green-mid); background:var(--green-pale); }
+    .drop-zone.drag-over * { pointer-events:none; }
+    .import-result { border-radius:10px; padding:12px 16px; font-size:12.5px; font-weight:500; line-height:1.6; margin-top:14px; }
+    .import-result.success { background:var(--green-pale); border:1px solid #B7DFC8; color:var(--green-deep); }
+    .import-result.error   { background:var(--coral-pale); border:1px solid #FCA5A5; color:var(--coral); }
+    .btn-toggle { font-family:var(--font); font-size:10px; font-weight:600; padding:2px 8px; border-radius:6px; border:1px solid var(--border); background:var(--surface-2); color:var(--txt-muted); cursor:pointer; transition:var(--t); }
+    .btn-toggle:hover { background:var(--green-pale); color:var(--green-deep); border-color:var(--green-mid); }
+    .th-sort:hover { color: var(--green-deep); background:var(--green-pale); }
+    .si { font-size:9px; opacity:.6; margin-left:3px; }
+
+    /* ── Config / Report panels ── */
+    .panel-card { background:var(--surface); border-radius:var(--radius); border:1px solid var(--border); box-shadow:var(--shadow-sm); padding:24px 28px; margin-bottom:20px; }
+    .panel-card h2 { font-size:15px; font-weight:700; color:var(--txt-h); margin-bottom:4px; }
+    .panel-card .sub { font-size:12px; color:var(--txt-muted); margin-bottom:20px; line-height:1.5; }
+    .panel-card hr { border:none; border-top:1px solid var(--border); margin:20px 0; }
+    .btn-row { display:flex; gap:10px; flex-wrap:wrap; }
+    .btn-action {
+      display:inline-flex; align-items:center; gap:8px;
+      padding:9px 18px; border-radius:9px; border:none; cursor:pointer;
+      font-family:var(--font); font-size:13px; font-weight:600;
+      transition:var(--t);
+    }
+    .btn-action.green  { background:var(--green-deep); color:#fff; }
+    .btn-action.green:hover  { background:var(--green-mid); }
+    .btn-action.outline { background:var(--surface); color:var(--green-deep); border:1.5px solid var(--green-deep); }
+    .btn-action.outline:hover { background:var(--green-pale); }
+    .btn-action.amber  { background:var(--amber); color:#fff; }
+    .btn-action.amber:hover  { filter:brightness(1.1); }
+    .btn-action.coral  { background:var(--coral); color:#fff; }
+    .btn-action.coral:hover  { filter:brightness(1.1); }
+    .cfg-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+    .cfg-field { display:flex; flex-direction:column; gap:6px; }
+    .cfg-label { font-size:11px; font-weight:700; color:var(--txt-muted); letter-spacing:.4px; text-transform:uppercase; }
+    .cfg-input { padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); font-family:var(--font); font-size:13px; color:var(--txt-main); outline:none; transition:border var(--t); }
+    .cfg-input:focus { border-color:var(--green-mid); }
+    .cfg-checks { display:flex; flex-wrap:wrap; gap:8px; }
+    .cfg-check { display:flex; align-items:center; gap:6px; cursor:pointer; }
+    .cfg-check input { accent-color:var(--green-deep); width:14px; height:14px; cursor:pointer; }
+    .cfg-check span { font-size:12.5px; color:var(--txt-main); }
+    .cfg-radio-group { display:flex; gap:8px; }
+    .cfg-radio { display:flex; align-items:center; gap:6px; cursor:pointer; padding:6px 12px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); transition:var(--t); font-size:12.5px; }
+    .cfg-radio:has(input:checked) { background:var(--green-pale); border-color:var(--green-mid); color:var(--green-deep); font-weight:600; }
+    .cfg-radio input { accent-color:var(--green-deep); }
+    .filter-note { font-size:11.5px; color:var(--txt-faint); margin-top:12px; font-style:italic; }
+    .boletim-preview { background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:20px 24px; margin-bottom:20px; }
+    .boletim-preview h3 { font-size:13px; font-weight:700; color:var(--txt-h); margin-bottom:12px; }
+    .boletim-stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+    .boletim-stat { background:var(--surface); border-radius:8px; padding:10px 12px; border:1px solid var(--border); }
+    .boletim-stat .val { font-size:22px; font-weight:700; color:var(--txt-h); }
+    .boletim-stat .lbl { font-size:10px; color:var(--txt-muted); margin-top:2px; }
+    .tag-active { display:inline-block; background:#FEE2E2; border:1px solid #FCA5A5; color:#B91C1C; border-radius:20px; padding:2px 10px; font-size:11px; font-weight:600; margin:2px; }
+
+    /* helper: reserve y-axis space */
+    canvas { width: 100% !important; }
+    /* Teto de altura para que nenhum gráfico domine a tela após filtros.
+       Apenas max-height (sem height fixo) — não conflita com a engine do Chart.js. */
+    .chart-card canvas { max-height: 240px !important; }
+  </style>
+</head>
+<body>
+
+<div id="pflio-disclaimer" style="position:fixed;inset:0;z-index:999999;background:rgba(10,20,40,.88);display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:16px">
+  <div style="background:#fff;max-width:480px;width:100%;border-radius:14px;padding:30px 28px;box-shadow:0 24px 64px rgba(0,0,0,.5)">
+    <div style="display:flex;align-items:center;gap:11px;margin-bottom:14px">
+      <span style="font-size:26px">🔒</span>
+      <h2 style="margin:0;font-size:18px;color:#0f172a;font-weight:700">Portfólio — Dados Sintéticos</h2>
+    </div>
+    <p style="color:#334155;font-size:13.5px;line-height:1.65;margin:0 0 10px">
+      <strong>SISBRAVET Dashboard</strong> — Notificações epidemiológicas e investigações de doenças animais no DF.
+    </p>
+    <p style="color:#334155;font-size:13.5px;line-height:1.65;margin:0 0 18px">
+      ⚠️ <strong>Todos os dados exibidos são sintéticos.</strong> Nomes, CPFs, coordenadas geográficas,
+      estabelecimentos e protocolos foram anonimizados conforme a
+      <strong>LGPD (Lei nº 13.709/2018)</strong>, art. 5º, XI e art. 12.
+      Nenhum dado real de produtores ou propriedades rurais é exibido.
+    </p>
+    <p style="color:#64748b;font-size:12px;margin:0 0 18px;line-height:1.5">
+      Desenvolvido por <strong>Pedro Henrique Sydrião</strong> durante estágio obrigatório na
+      <strong>SEAGRI-DF / DISAF</strong> · Universidade de Brasília · 2026
+    </p>
+    <button onclick="document.getElementById('pflio-disclaimer').remove()"
+            style="background:#0f766e;color:#fff;border:none;padding:11px 0;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;width:100%;letter-spacing:.3px">
+      Entendido — Explorar Sistema
+    </button>
+  </div>
+</div>
+<script>
+/* Fechar com ESC */
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){var m=document.getElementById('pflio-disclaimer');if(m)m.remove();}
+});
+</script>
+
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <!-- 🦠 representa o foco em vigilância de doenças (SISBRAVET) -->
+  <div class="sidebar-logo">🦠</div>
+  <div class="sidebar-divider"></div>
+  <button class="nav-btn active" data-panel="panel-not" onclick="switchSideNav(this,'panel-not')"><span>📋</span><span class="tip">Notificações</span></button>
+  <button class="nav-btn"        data-panel="panel-inv" onclick="switchSideNav(this,'panel-inv')"><span>🔬</span><span class="tip">Investigações</span></button>
+  <button class="nav-btn"        data-panel="panel-map" onclick="switchSideNav(this,'panel-map')"><span>🗺️</span><span class="tip">Mapa</span></button>
+  <button class="nav-btn"        data-panel="panel-cfg" onclick="switchSideNav(this,'panel-cfg')"><span>🎛️</span><span class="tip">Filtros</span></button>
+  <div class="sidebar-spacer"></div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-brand">
+      <!-- SVG One Health: 3 círculos representando a interseção das saúdes
+           Humana (azul), Animal (amarelo) e Ambiental (vermelho). -->
+      <div class="topbar-brand-icon">
+        <svg viewBox="0 0 32 32" width="26" height="26" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One Health — Saúde Única">
+          <title>One Health — Saúde Humana, Animal e Ambiental</title>
+          <circle cx="16" cy="11" r="7" fill="#60A5FA" fill-opacity="0.85" />
+          <circle cx="11" cy="20" r="7" fill="#FBBF24" fill-opacity="0.85" />
+          <circle cx="21" cy="20" r="7" fill="#F87171" fill-opacity="0.85" />
+        </svg>
+      </div>
+      <div class="topbar-brand-text">
+        <h2>SISBRAVET</h2>
+        <p>Sistema Brasileiro de Vigilância e Emergências Veterinárias — MAPA</p>
+      </div>
+    </div>
+    <div class="topbar-center">
+      <button class="tab-btn active" data-panel="panel-not" onclick="switchTab(this,'panel-not')">📋 Notificações</button>
+      <button class="tab-btn" data-panel="panel-inv" onclick="switchTab(this,'panel-inv')">🔬 Investigações</button>
+    </div>
+    <div class="topbar-right">
+      <span class="badge-org">DISAF — DF</span>
+      <span class="badge-period">Fev – Mai 2026</span>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════
+       TAB 1 — NOTIFICAÇÕES
+  ══════════════════════════════ -->
+  <div id="panel-not" class="tab-panel active">
+
+    <div class="section-header">
+      <h1>Painel de Notificações</h1>
+      <p>Notificações recebidas pelo SVO · Distrito Federal · 2026 · <em>Passe o mouse sobre uma linha para detalhes clínicos</em></p>
+    </div>
+    <div id="filter-banner-not" style="display:none;margin-bottom:16px;padding:10px 16px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;font-size:12.5px;font-weight:600;color:#1D4ED8;align-items:center;justify-content:space-between">
+      <span></span>
+      <button onclick="clearFilters()" style="border:none;background:transparent;font-size:11px;color:#1D4ED8;cursor:pointer;font-weight:700;text-decoration:underline">↩ Limpar filtros</button>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid-5">
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon green">📋</div><span class="kpi-badge green">TOTAL</span></div>
+        <div class="kpi-value" id="kpi-total">0</div>
+        <div class="kpi-label">Total de Notificações</div>
+        <div class="kpi-sub">Fev – Mai 2026 · Brasília/DF</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon green">✅</div><span class="kpi-badge green" id="badge-proc">68,0%</span></div>
+        <div class="kpi-value" id="kpi-proc">0</div>
+        <div class="kpi-label">Procedentes</div>
+        <div class="kpi-sub">Enquadradas pelo SVO para investigação</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon coral">⛔</div><span class="kpi-badge coral" id="badge-imp">32,0%</span></div>
+        <div class="kpi-value" id="kpi-imp">0</div>
+        <div class="kpi-label">Improcedentes</div>
+        <div class="kpi-sub">Não enquadradas nos critérios do SVO</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon amber">🦠</div><span class="kpi-badge amber">SUSPEITAS</span></div>
+        <div class="kpi-value" id="kpi-sus">0</div>
+        <div class="kpi-label">Suspeitas Clínicas Distintas</div>
+        <div class="kpi-sub">Síndromes e doenças relatadas · não implica diagnóstico confirmado</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon sky">🐾</div><span class="kpi-badge sky">ESPÉCIES</span></div>
+        <div class="kpi-value" id="kpi-especies">0</div>
+        <div class="kpi-label">Espécies Notificadas</div>
+        <div class="kpi-sub">Domésticas e silvestres</div>
+      </div>
+    </div>
+
+    <!-- Charts row 1 -->
+    <div class="charts-row" style="grid-template-columns:1.5fr 1fr 1fr">
+      <div class="chart-card">
+        <div class="card-head">
+          <div><h3>Notificações por Mês</h3><p>Enquadramento mensal: Procedente × Improcedente</p></div>
+          <div class="card-legend">
+            <div class="legend-item"><span class="legend-dot" style="background:#2E7D52"></span>Procedente</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#DC2626"></span>Improcedente</div>
+          </div>
+        </div>
+        <canvas id="chartMes" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="card-head"><div><h3>Funil de Vigilância</h3><p>Da notificação ao diagnóstico confirmado</p></div></div>
+        <canvas id="chartFunil" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="card-head"><div><h3>Canal de Notificação</h3><p>Proporção por via de recebimento</p></div></div>
+        <canvas id="chartVia" height="200"></canvas>
+      </div>
+    </div>
+
+    <!-- Charts row 2 — Espécie + Suspeitas (2 colunas, layout largo) -->
+    <div class="charts-row row-2b">
+      <div class="chart-card">
+        <div class="card-head"><div><h3>Notificações por Espécie</h3><p>Procedentes + Improcedentes</p></div></div>
+        <canvas id="chartEspecie" height="300"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="card-head">
+          <div>
+            <h3>Suspeitas Clínicas Notificadas</h3>
+            <p>Síndromes e doenças relatadas nas notificações procedentes.<br>
+            <strong style="color:var(--amber)">⚠ Enquadramento não implica diagnóstico confirmado.</strong></p>
+          </div>
+        </div>
+        <canvas id="chartDoenca" height="300"></canvas>
+      </div>
+    </div>
+
+    <!-- Charts row 3 — Perfil do Notificante em row própria (largura cheia) para não comprimir os rótulos longos -->
+    <div class="chart-card" style="margin-bottom:24px">
+      <div class="card-head">
+        <div>
+          <h3>Perfil do Notificante</h3>
+          <p>Quem registrou cada caso — dado vindo da planilha de investigações (filtra junto com os demais).</p>
+        </div>
+      </div>
+      <canvas id="chartPerfilNot" height="160"></canvas>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+      <div class="table-head-bar">
+        <div>
+          <h3>Lista de Notificações</h3>
+          <p>25 registros · Passe o mouse para detalhes clínicos · <span style="color:var(--green-mid);font-weight:600">🔗 Clique em uma notificação Procedente</span> para ver o curso da investigação dela</p>
+        </div>
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input class="search-input" id="searchNot" type="text" placeholder="Protocolo, espécie, doença, canal…" oninput="filterNot()" />
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+      <table id="table-not" class="data-table" style="min-width:1100px">
+        <thead><tr>
+          <th data-col="proto"          onclick="sortNot('proto')"          class="th-sort">Protocolo <span class="si">↕</span></th>
+          <th data-col="data"           onclick="sortNot('data')"           class="th-sort">Recebimento <span class="si">▼</span></th>
+          <th data-col="via"            onclick="sortNot('via')"            class="th-sort">Via <span class="si">↕</span></th>
+          <th>Estabelecimento</th>
+          <th data-col="especie"        onclick="sortNot('especie')"        class="th-sort">Espécie <span class="si">↕</span></th>
+          <th>Suspeita Clínica</th>
+          <th data-col="enquadramento"  onclick="sortNot('enquadramento')"  class="th-sort">Enquadramento <span class="si">↕</span></th>
+          <th>Nº Ocorrência</th>
+        </tr></thead>
+        <tbody id="tableBodyNot"></tbody>
+      </table>
+      </div>
+      <div class="table-footer">
+        <span id="tableCountNot">Exibindo 25 de 25 registros</span>
+        <span>Fonte: SISBRAVET / MAPA · DISAF-DF · 2026</span>
+      </div>
+    </div>
+  </div>
+  <!-- /panel-not -->
+
+  <!-- ══════════════════════════════
+       TAB 2 — INVESTIGAÇÕES
+  ══════════════════════════════ -->
+  <div id="panel-inv" class="tab-panel">
+
+    <div class="section-header">
+      <h1>Painel de Investigações</h1>
+      <p>Investigações abertas pelo Serviço Veterinário Oficial · Distrito Federal · 2026 · <em>Passe o mouse sobre uma linha para detalhes</em></p>
+    </div>
+    <div id="filter-banner-inv" style="display:none;margin-bottom:16px;padding:10px 16px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;font-size:12.5px;font-weight:600;color:#1D4ED8;align-items:center;justify-content:space-between">
+      <span></span>
+      <button onclick="clearFilters()" style="border:none;background:transparent;font-size:11px;color:#1D4ED8;cursor:pointer;font-weight:700;text-decoration:underline">↩ Limpar filtros</button>
+    </div>
+
+    <!-- Alerta de focos ativos — dinâmico -->
+    <div class="alert-banner" id="alertFocos">
+      <div class="alert-banner-icon">🚨</div>
+      <div class="alert-banner-text">
+        <strong>Focos ativos em monitoramento</strong>
+        <p>As investigações abaixo foram classificadas como Foco e possuem doença confirmada:</p>
+        <div class="alert-tags" id="alertFocosTagsInv"></div>
+      </div>
+    </div>
+
+    <!-- KPIs investigações -->
+    <div class="kpi-grid-5">
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon green">🔬</div><span class="kpi-badge green">TOTAL</span></div>
+        <div class="kpi-value" id="kpi-inv-total">0</div>
+        <div class="kpi-label">Total de Investigações</div>
+        <div class="kpi-sub">Fev – Mai 2026 · Brasília/DF</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon green">✅</div><span class="kpi-badge green" id="badge-enc">76,9%</span></div>
+        <div class="kpi-value" id="kpi-inv-enc">0</div>
+        <div class="kpi-label">Encerradas</div>
+        <div class="kpi-sub">Investigações concluídas</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon coral">⚠️</div><span class="kpi-badge coral" id="badge-and">ATIVAS</span></div>
+        <div class="kpi-value" id="kpi-inv-and">0</div>
+        <div class="kpi-label">Em Andamento</div>
+        <div class="kpi-sub">Criada · Em edição · Em evolução · Registrada</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon amber">🦠</div><span class="kpi-badge amber">DIAGNÓSTICO</span></div>
+        <div class="kpi-value" id="kpi-inv-conf">0</div>
+        <div class="kpi-label">Diagnóstico Final</div>
+        <div class="kpi-sub" id="kpi-inv-conf-breakdown">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon green">🗺️</div><span class="kpi-badge green">TOP RA</span></div>
+        <div class="kpi-value" id="kpi-ra-top" style="font-size:18px;line-height:1.2;margin-top:4px">Paranoá</div>
+        <div class="kpi-label">RA com mais ocorrências</div>
+        <div class="kpi-sub" id="kpi-ra-top-count">8 investigações</div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px">
+          <span style="font-size:11px;color:var(--txt-muted)">RAs afetadas:</span>
+          <span class="kpi-value" id="kpi-ra-total" style="font-size:20px">10</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPIs de tempo -->
+    <div class="charts-row" style="grid-template-columns:1fr 1fr;margin-bottom:24px">
+
+      <div class="kpi-card" style="animation-delay:.28s">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+          <div class="kpi-icon amber" style="width:40px;height:40px;font-size:19px;flex-shrink:0">⏳</div>
+          <div>
+            <div style="font-size:14px;font-weight:700;color:var(--txt-h)">Tempo de Ação</div>
+            <div style="font-size:11px;color:var(--txt-muted);margin-top:1px">Início da suspeita → notificação ao SVO</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--txt-muted);line-height:1.6;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)">
+          Mede quanto tempo o produtor ou veterinário demora para acionar o SVO após identificar a suspeita. Valores altos indicam que as pessoas tentam resolver o problema por conta própria antes de notificar — o que atrasa a resposta oficial.
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:8px;margin-bottom:12px">
+          <div style="text-align:center;background:var(--surface-2);border-radius:10px;padding:10px 6px">
+            <div id="tm-acao-mean" style="font-size:18px;font-weight:700;color:var(--txt-h)">3,5</div>
+            <div style="font-size:10px;color:var(--txt-faint);margin-top:2px">dias (média)</div>
+          </div>
+          <div style="text-align:center;background:var(--amber-pale);border-radius:10px;padding:10px 6px">
+            <div id="tm-acao-median" style="font-size:18px;font-weight:700;color:var(--amber)">1,3</div>
+            <div style="font-size:10px;color:var(--amber);margin-top:2px">dias (mediana)</div>
+          </div>
+          <div style="text-align:center;background:var(--surface-2);border-radius:10px;padding:10px 6px">
+            <div id="tm-acao-min" style="font-size:18px;font-weight:700;color:var(--green-mid)">~5h</div>
+            <div style="font-size:10px;color:var(--txt-faint);margin-top:2px">mínimo</div>
+          </div>
+          <div style="text-align:center;background:var(--coral-pale);border-radius:10px;padding:10px 6px">
+            <div id="tm-acao-max" style="font-size:18px;font-weight:700;color:var(--coral)">19,6</div>
+            <div style="font-size:10px;color:var(--coral);margin-top:2px">dias (máx)</div>
+          </div>
+          <div style="text-align:center;background:var(--sky-pale);border-radius:10px;padding:10px 6px">
+            <div id="tm-acao-sd" style="font-size:18px;font-weight:700;color:var(--sky)">—</div>
+            <div style="font-size:10px;color:var(--sky);margin-top:2px">dias (DP)</div>
+          </div>
+        </div>
+        <div style="background:var(--surface-2);border-radius:8px;padding:10px 12px;font-size:11.5px;color:var(--txt-muted);line-height:1.55">
+          <span id="tm-acao-note">💡 A mediana é o indicador mais representativo quando há valores extremos. Calculado para N=17 investigações com data de suspeita preenchida.</span>
+        </div>
+      </div>
+
+      <div class="kpi-card" style="animation-delay:.34s">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+          <div class="kpi-icon teal" style="width:40px;height:40px;font-size:19px;flex-shrink:0">⚡</div>
+          <div>
+            <div style="font-size:14px;font-weight:700;color:var(--txt-h)">Tempo de Reação</div>
+            <div style="font-size:11px;color:var(--txt-muted);margin-top:1px">Notificação ao SVO → abertura da investigação</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--txt-muted);line-height:1.6;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)">
+          Mede a agilidade do próprio SVO após receber a notificação. Reflete diretamente a capacidade operacional da equipe de defesa em priorizar e iniciar as investigações a campo.
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:8px;margin-bottom:12px">
+          <div style="text-align:center;background:var(--surface-2);border-radius:10px;padding:10px 6px">
+            <div id="tm-reacao-mean" style="font-size:18px;font-weight:700;color:var(--txt-h)">11,2</div>
+            <div style="font-size:10px;color:var(--txt-faint);margin-top:2px">horas (média)</div>
+          </div>
+          <div style="text-align:center;background:var(--teal-pale);border-radius:10px;padding:10px 6px">
+            <div id="tm-reacao-median" style="font-size:18px;font-weight:700;color:var(--teal)">6,8</div>
+            <div style="font-size:10px;color:var(--teal);margin-top:2px">horas (mediana)</div>
+          </div>
+          <div style="text-align:center;background:var(--surface-2);border-radius:10px;padding:10px 6px">
+            <div id="tm-reacao-min" style="font-size:18px;font-weight:700;color:var(--green-mid)">2,6</div>
+            <div style="font-size:10px;color:var(--txt-faint);margin-top:2px">horas (mín)</div>
+          </div>
+          <div style="text-align:center;background:var(--coral-pale);border-radius:10px;padding:10px 6px">
+            <div id="tm-reacao-max" style="font-size:18px;font-weight:700;color:var(--coral)">27,0</div>
+            <div style="font-size:10px;color:var(--coral);margin-top:2px">horas (máx)</div>
+          </div>
+          <div style="text-align:center;background:var(--sky-pale);border-radius:10px;padding:10px 6px">
+            <div id="tm-reacao-sd" style="font-size:18px;font-weight:700;color:var(--sky)">—</div>
+            <div style="font-size:10px;color:var(--sky);margin-top:2px">horas (DP)</div>
+          </div>
+        </div>
+        <div id="tm-reacao-note" style="background:var(--surface-2);border-radius:8px;padding:10px 12px;font-size:11.5px;color:var(--txt-muted);line-height:1.55">
+          💡 A mediana é o indicador mais representativo quando há valores extremos. Calculado para N=16 investigações com horário de início preenchido.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Charts de tempo — distribuições logo abaixo dos KPIs de tempo de ação e reação -->
+    <div class="charts-row row-2b">
+      <div class="chart-card">
+        <div class="card-head">
+          <div>
+            <h3>Distribuição — Tempo de Ação</h3>
+            <p>Dias entre início da suspeita e notificação ao SVO · N calculado com filtros ativos</p>
+          </div>
+        </div>
+        <canvas id="chartAcao" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="card-head">
+          <div>
+            <h3>Distribuição — Tempo de Reação</h3>
+            <p>Horas entre recebimento da notificação e início da investigação · N calculado com filtros ativos</p>
+          </div>
+        </div>
+        <canvas id="chartReacao" height="200"></canvas>
+      </div>
+    </div>
+
+    <!-- Charts inv row 1 -->
+    <div class="charts-row row-2b">
+      <div class="chart-card">
+        <div class="card-head">
+          <div><h3>Situação das Investigações</h3><p>Status atual de cada investigação aberta</p></div>
+          <div class="card-legend">
+            <div class="legend-item"><span class="legend-dot" style="background:#2E7D52"></span>Encerrada</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#FCA5A5"></span>Em andamento</div>
+          </div>
+        </div>
+        <canvas id="chartInvSituacao" height="220"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="card-head">
+          <div><h3>Classificação Inicial</h3><p>Enquadramento atribuído pelo SVO na abertura da investigação</p></div>
+        </div>
+        <canvas id="chartInvClassif" height="220"></canvas>
+      </div>
+    </div>
+
+    <!-- Charts inv row 2 -->
+    <div class="charts-row row-2b">
+      <div class="chart-card">
+        <div class="card-head"><div><h3>Investigações por Tipo</h3><p>Doença ou síndrome investigada</p></div></div>
+        <canvas id="chartInvTipo" height="270"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="card-head"><div><h3>Investigações por Espécie</h3><p>Espécie principal envolvida</p></div></div>
+        <canvas id="chartInvEspecie" height="270"></canvas>
+      </div>
+    </div>
+
+    <!-- Gráfico RA -->
+    <div class="chart-card" style="margin-bottom:24px">
+      <div class="card-head">
+        <div>
+          <h3>Investigações por Região Administrativa</h3>
+          <p>Distribuição geográfica por RA do Distrito Federal</p>
+        </div>
+      </div>
+      <canvas id="chartRA" height="160"></canvas>
+    </div>
+
+    <!-- Table investigações -->
+    <div class="table-card">
+      <div class="table-head-bar">
+        <div><h3>Lista de Investigações</h3><p>26 registros · Passe o mouse para detalhes · ⏳ Tempo de Ação (suspeita→notif.) · ⚡ Tempo de Reação (notif.→investigação)</p></div>
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input class="search-input" id="searchInv" type="text" placeholder="Investigação, espécie, situação…" oninput="filterInv()" />
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+      <table id="table-inv" class="data-table" style="min-width:1000px">
+        <thead><tr>
+          <th data-col="num"       onclick="sortInv('num')"       class="th-sort">Nº Investigação <span class="si">↕</span></th>
+          <th data-col="situacao"  onclick="sortInv('situacao')"  class="th-sort">Situação <span class="si">↕</span></th>
+          <th data-col="inv"       onclick="sortInv('inv')"       class="th-sort">Investigação <span class="si">↕</span></th>
+          <th data-col="classif"   onclick="sortInv('classif')"   class="th-sort">Classif. Inicial <span class="si">↕</span></th>
+          <th data-col="especie"   onclick="sortInv('especie')"   class="th-sort">Espécie <span class="si">↕</span></th>
+          <th>Diagnóstico Final</th>
+          <th>Doença Confirmada</th>
+          <th data-col="acao"      onclick="sortInv('acao')"      class="th-sort">⏳ T. Ação <span class="si">↕</span></th>
+          <th data-col="reacao"    onclick="sortInv('reacao')"    class="th-sort">⚡ T. Reação <span class="si">↕</span></th>
+        </tr></thead>
+        <tbody id="tableBodyInv"></tbody>
+      </table>
+      </div>
+      <div class="table-footer">
+        <span id="tableCountInv">Exibindo 26 de 26 registros</span>
+        <span>Fonte: SISBRAVET / MAPA · DISAF-DF · 2026</span>
+      </div>
+    </div>
+  </div>
+  <!-- /panel-inv -->
+
+  <!-- ══ MAPA ══ -->
+  <div id="panel-map" class="tab-panel">
+    <div class="section-header">
+      <h1>Mapa de Ocorrências</h1>
+      <p>Distribuição geográfica das investigações · Distrito Federal</p>
+    </div>
+    <div class="panel-card" style="padding:16px">
+      <div id="mapContainer"></div>
+      <div style="margin-top:10px;font-size:11.5px;color:var(--txt-faint);font-style:italic;text-align:right">
+        Pontos maiores e numerados = múltiplas investigações no mesmo local · Clique para detalhes
+      </div>
+    </div>
+  </div>
+
+    <!-- ══ CONFIGURAÇÕES ══ -->
+  <div id="panel-cfg" class="tab-panel">
+    <div class="section-header">
+      <h1>Filtros Universais</h1>
+      <p>Filtros aplicados a tabelas <strong>e gráficos</strong> simultaneamente · Selecione os parâmetros e clique em "Aplicar"</p>
+    </div>
+
+    <!-- Período -->
+    <div class="panel-card">
+      <h2>📅 Período de Análise</h2>
+      <p class="sub">Define o intervalo de datas para filtrar os registros exibidos nas tabelas. Os gráficos refletem sempre o conjunto completo de dados.</p>
+      <div class="cfg-grid">
+        <div class="cfg-field">
+          <label class="cfg-label">Data inicial</label>
+          <input class="cfg-input" type="date" id="cfg-start" value="2026-02-01" onchange="previewFilters()" />
+        </div>
+        <div class="cfg-field">
+          <label class="cfg-label">Data final</label>
+          <input class="cfg-input" type="date" id="cfg-end" value="2026-05-31" onchange="previewFilters()" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 🤝 Filtros Compartilhados -->
+    <div class="panel-card">
+      <h2>🤝 Filtros Comuns</h2>
+      <p class="sub">Aplicados às <strong>duas abas</strong> ao mesmo tempo — Notificação e Investigação são fases do mesmo evento sanitário.</p>
+
+      <div class="cfg-field" style="margin-bottom:18px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+          <label class="cfg-label">Espécie</label>
+          <span style="display:flex;gap:6px"><button class="btn-toggle" onclick="toggleGroup('cfg-especies',true)">Marcar todos</button><button class="btn-toggle" onclick="toggleGroup('cfg-especies',false)">Desmarcar</button></span>
+        </div>
+        <div class="cfg-checks" id="cfg-especies" onchange="previewFilters()">
+          <label class="cfg-check"><input type="checkbox" value="Equino" checked /><span>Equino</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Bovino" checked /><span>Bovino</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Suíno" checked /><span>Suíno</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Abelha" checked /><span>Abelha</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Búfalo" checked /><span>Búfalo</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Ovino" checked /><span>Ovino</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Galinha" checked /><span>Galinha</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Cachorro-do-mato" checked /><span>Cachorro-do-mato</span></label>
+          <label class="cfg-check"><input type="checkbox" value="" checked /><span>Não identificada</span></label>
+        </div>
+      </div>
+
+      <div class="cfg-field">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+          <label class="cfg-label">Doença / Síndrome / Tipo de Evento</label>
+          <span style="display:flex;gap:6px"><button class="btn-toggle" onclick="toggleGroup('cfg-tipo',true)">Marcar todos</button><button class="btn-toggle" onclick="toggleGroup('cfg-tipo',false)">Desmarcar</button></span>
+        </div>
+        <div class="cfg-checks" id="cfg-tipo" onchange="previewFilters()">
+          <label class="cfg-check"><input type="checkbox" value="Síndrome Vesicular" checked /><span>Síndrome Vesicular</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Síndrome Neurológica" checked /><span>Síndrome Neurológica</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Língua azul" checked /><span>Língua azul</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Ectima contagioso" checked /><span>Ectima contagioso</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Anemia Infecciosa Equina" checked /><span>Anemia Infecciosa Equina</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Brucelose (Brucella abortus)" checked /><span>Brucelose</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Tuberculose" checked /><span>Tuberculose</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Mormo" checked /><span>Mormo</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Loque europeia" checked /><span>Loque europeia</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Antraz/Carbúnculo hemático" checked /><span>Antraz/Carbúnculo hemático</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Mortalidade sem causa definida" checked /><span>Mortalidade sem causa definida</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Raiva" checked /><span>Raiva</span></label>
+          <label class="cfg-check"><input type="checkbox" value="" checked /><span>Não classificado</span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 📋 Específico — Notificações -->
+    <div class="panel-card">
+      <h2>📋 Específico — Notificações</h2>
+      <p class="sub">Critérios que só fazem sentido na aba <strong>Notificações</strong>.</p>
+
+      <div class="cfg-field" style="margin-bottom:18px">
+        <label class="cfg-label">Enquadramento</label>
+        <div class="cfg-radio-group">
+          <label class="cfg-radio"><input type="radio" name="enq" value="Todos" checked onchange="previewFilters()" /> Todos</label>
+          <label class="cfg-radio"><input type="radio" name="enq" value="Procedente" onchange="previewFilters()" /> Procedente</label>
+          <label class="cfg-radio"><input type="radio" name="enq" value="Improcedente" onchange="previewFilters()" /> Improcedente</label>
+        </div>
+      </div>
+
+      <div class="cfg-field">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+          <label class="cfg-label">Via de Notificação</label>
+          <span style="display:flex;gap:6px"><button class="btn-toggle" onclick="toggleGroup('cfg-via',true)">Marcar todos</button><button class="btn-toggle" onclick="toggleGroup('cfg-via',false)">Desmarcar</button></span>
+        </div>
+        <div class="cfg-checks" id="cfg-via" onchange="previewFilters()">
+          <label class="cfg-check"><input type="checkbox" value="Telefone" checked /><span>Telefone</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Internet" checked /><span>Internet</span></label>
+          <label class="cfg-check"><input type="checkbox" value="App de mensagem" checked /><span>App de mensagem</span></label>
+          <label class="cfg-check"><input type="checkbox" value="E-mail" checked /><span>E-mail</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Pessoalmente" checked /><span>Pessoalmente</span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🔬 Específico — Investigações -->
+    <div class="panel-card">
+      <h2>🔬 Específico — Investigações</h2>
+      <p class="sub">Critérios que só fazem sentido na aba <strong>Investigações</strong>.</p>
+
+      <div class="cfg-field" style="margin-bottom:18px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+          <label class="cfg-label">Situação</label>
+          <span style="display:flex;gap:6px"><button class="btn-toggle" onclick="toggleGroup('cfg-situacoes',true)">Marcar todos</button><button class="btn-toggle" onclick="toggleGroup('cfg-situacoes',false)">Desmarcar</button></span>
+        </div>
+        <div class="cfg-checks" id="cfg-situacoes" onchange="previewFilters()">
+          <label class="cfg-check"><input type="checkbox" value="Encerrada" checked /><span>Encerrada</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Em evolução" checked /><span>Em evolução</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Registrada" checked /><span>Registrada</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Em edição" checked /><span>Em edição</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Criada" checked /><span>Criada</span></label>
+        </div>
+      </div>
+
+      <div class="cfg-field" style="margin-bottom:18px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+          <label class="cfg-label">Classificação Inicial</label>
+          <span style="display:flex;gap:6px"><button class="btn-toggle" onclick="toggleGroup('cfg-classifs',true)">Marcar todos</button><button class="btn-toggle" onclick="toggleGroup('cfg-classifs',false)">Desmarcar</button></span>
+        </div>
+        <div class="cfg-checks" id="cfg-classifs" onchange="previewFilters()">
+          <label class="cfg-check"><input type="checkbox" value="Foco" checked /><span>Foco</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Caso Provável" checked /><span>Caso Provável</span></label>
+          <label class="cfg-check"><input type="checkbox" value="Suspeita Descartada" checked /><span>Suspeita Descartada</span></label>
+          <label class="cfg-check"><input type="checkbox" value="" checked /><span>Não classificado</span></label>
+        </div>
+      </div>
+
+      <div class="cfg-field">
+        <label class="cfg-label" style="margin-bottom:8px;display:block">Coleta de Amostras / Doença Confirmada</label>
+        <div style="display:flex;gap:16px;flex-wrap:wrap">
+          <div>
+            <div class="cfg-label" style="font-size:9px;margin-bottom:6px">COLETA DE AMOSTRAS</div>
+            <div class="cfg-radio-group" id="cfg-inv-amostras" onchange="previewFilters()">
+              <label class="cfg-radio"><input type="radio" name="inv-amostras" value="Todos" checked onchange="previewFilters()" /> Todos</label>
+              <label class="cfg-radio"><input type="radio" name="inv-amostras" value="Sim" onchange="previewFilters()" /> Sim</label>
+              <label class="cfg-radio"><input type="radio" name="inv-amostras" value="Não" onchange="previewFilters()" /> Não</label>
+            </div>
+          </div>
+          <div>
+            <div class="cfg-label" style="font-size:9px;margin-bottom:6px">DOENÇA CONFIRMADA</div>
+            <div class="cfg-radio-group" id="cfg-inv-confirmada" onchange="previewFilters()">
+              <label class="cfg-radio"><input type="radio" name="inv-confirmada" value="Todos" checked onchange="previewFilters()" /> Todos</label>
+              <label class="cfg-radio"><input type="radio" name="inv-confirmada" value="Sim" onchange="previewFilters()" /> Sim</label>
+              <label class="cfg-radio"><input type="radio" name="inv-confirmada" value="Não" onchange="previewFilters()" /> Não</label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Botões -->
+    <div id="filter-preview" style="padding:10px 14px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;font-size:12.5px;color:var(--txt-muted);margin-bottom:12px">
+      Selecione os filtros desejados e clique em Aplicar
+    </div>
+    <div id="filter-indicator" style="display:none;margin-bottom:12px;padding:10px 14px;background:var(--green-pale);border:1px solid var(--border);border-radius:9px;font-size:12.5px;font-weight:600;color:var(--green-mid)"></div>
+    <div class="btn-row">
+      <button class="btn-action green" onclick="applyFilters()">✅ Aplicar Filtros</button>
+      <button class="btn-action outline" onclick="clearFilters()">↩ Limpar Filtros</button>
+    </div>
+    <p class="filter-note" style="margin-top:12px">Os filtros afetam apenas as tabelas. Para refletir nos gráficos, carregue uma nova exportação com o período desejado.</p>
+  </div>
+
+</div><!-- /main -->
+
+<!-- TOOLTIPS -->
+<div id="rowTooltip"><div class="rtt-inner">
+  <div class="rtt-header"><span class="rtt-proto" id="rtt-proto"></span><span class="rtt-especie" id="rtt-especie"></span></div>
+  <div id="rtt-body"></div>
+</div></div>
+
+<div id="rowTooltipInv"><div class="rtt-inner">
+  <div class="rtt-header"><span class="rtt-proto" id="rtti-num"></span><span class="rtt-especie" id="rtti-inv"></span></div>
+  <div id="rtti-body"></div>
+</div></div>
+
+<!-- TOAST (feedback de ação) -->
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+
+/* ════ PAGE TEMPLATE (capturado antes de qualquer manipulação) ════ */
+let _PAGE_TEMPLATE = null;
+document.addEventListener('DOMContentLoaded', () => {
+  _PAGE_TEMPLATE = document.documentElement.outerHTML;
+});
+
+/* ════ MAPA LEAFLET ════ */
+const MAP_COLORS = {'Encerrada':'#2E7D52','Em evolução':'#DC2626','Registrada':'#0369A1','Criada':'#FBBF24','Em edição':'#9CA3AF'};
+const COORDS_LKP = {"53001080002": [-15.924946,-47.492043], "53001080003": [-15.72393,-47.902066], "53001080004": [-15.5653, -47.446], "53001080005": [-15.927366,-47.633929], "53001080006": [-15.600828,-47.716588], "53001080007": [-15.605886,-47.936595], "53001080008": [-15.643367,-48.184491], "53001080009": [-15.936379,-47.532933], "53001080010": [-15.925609,-48.083291], "53001080011": [-16.041166,-47.824314], "53001080012": [-15.926047,-47.485255], "53001080014": [-15.565, -47.40861], "53001080015": [-15.879183,-47.407089], "53001080017": [-15.735388,-47.907199], "53001080018": [-15.73443,-47.915409], "53001080019": [-15.965062,-48.107752], "53001080020": [-15.916465,-48.066909], "53001080021": [-15.915104,-47.748156], "53001080022": [-15.99806, -48.235], "53001080023": [-15.99806, -48.235], "53001080024": [-15.936244,-47.528007], "53001080025": [-15.922528,-47.495038], "53001080026": [-15.718089,-47.69388], "53001080027": [-15.945079,-47.527054]};
+const DF_COORDS  = [[-47.31014, -16.04999], [-47.31094, -16.03627], [-47.34852, -16.00747], [-47.36911, -16.00248], [-47.37922, -15.96831], [-47.36845, -15.94695], [-47.37346, -15.93671], [-47.36121, -15.92577], [-47.38069, -15.88136], [-47.37205, -15.87425], [-47.36745, -15.82861], [-47.35539, -15.82343], [-47.31304, -15.74206], [-47.32105, -15.72132], [-47.31249, -15.69727], [-47.33166, -15.68307], [-47.32661, -15.65268], [-47.33393, -15.62962], [-47.3226, -15.59854], [-47.31581, -15.5969], [-47.31859, -15.58719], [-47.384505,-15.57011], [-47.397112,-15.544956], [-47.413974,-15.552144], [-47.415607,-15.499426], [-48.20001, -15.50228], [-48.20001, -15.62311], [-48.21722, -15.62218], [-48.23395, -15.64115], [-48.24151, -15.68705], [-48.23899, -15.70777], [-48.21027, -15.71276], [-48.2067, -15.75505], [-48.23746, -15.78545], [-48.24132, -15.79949], [-48.26675, -15.80685], [-48.28512, -15.83675], [-48.27167, -15.88376], [-48.27725, -15.90741], [-48.26955, -15.91691], [-48.27638, -15.93122], [-48.26074, -15.92801], [-48.25016, -15.94758], [-48.27243, -16.009], [-48.28389,-16.054052], [-47.318044,-16.046009]];
+
+let leafletMap = null, markersLayer = null;
+
+/* Marcador escalável — fica maior conforme o número de investigações no ponto.
+   Tamanho base 14px + 4px por investigação extra, capado em 30px.
+   Quando count > 1, mostra o número dentro do círculo. */
+function makeMarkerIcon(color, count) {
+  const n = Math.max(1, +count || 1);
+  const size = Math.min(30, 14 + (n - 1) * 4);
+  const fontSize = Math.max(9, Math.min(13, size - 5));
+  const badge = n > 1
+    ? `<span style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;font-size:${fontSize}px;font-weight:700;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.4)">${n}</span>`
+    : '';
+  return L.divIcon({
+    className: '',
+    html: `<div style="position:relative;width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)">${badge}</div>`,
+    iconSize: [size, size], iconAnchor: [size/2, size/2], popupAnchor: [0, -size/2 - 2]
+  });
+}
+
+function initMap() {
+  if (typeof L === 'undefined') { setTimeout(initMap, 300); return; }
+  if (leafletMap) { leafletMap.invalidateSize(); renderMapPoints(); return; }
+
+  // Limite duplo: maxZoom no mapa restringe o quanto o usuário pode zoomar;
+  // maxNativeZoom em cada layer diz "não peça tile além disso, escale o que já tem".
+  // Esri World Imagery em zona rural do DF perde cobertura acima de ~17 — pular esse
+  // limite faz o serviço retornar tiles com o texto "Map data not yet available".
+  leafletMap = L.map('mapContainer', {zoomControl:true, maxZoom:18}).setView([-15.78, -47.93], 10);
+
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    {attribution:'Esri', maxZoom:18, maxNativeZoom:17}).addTo(leafletMap);
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png',
+    {subdomains:'abcd', maxZoom:18, maxNativeZoom:18}).addTo(leafletMap);
+
+  // Máscara: polígono invertido cobre tudo fora do DF
+  const dfRing = DF_COORDS.map(([lon,lat]) => [lat,lon]);
+  L.geoJSON({
+    type:'Feature',
+    geometry:{
+      type:'Polygon',
+      coordinates:[
+        [[-180,-90],[180,-90],[180,90],[-180,90],[-180,-90]],
+        DF_COORDS
+      ]
+    }
+  }, {
+    style:{fillColor:'#ffffff', fillOpacity:1, weight:0, fillRule:'evenodd'}
+  }).addTo(leafletMap);
+
+  // Borda do DF
+  L.polygon(dfRing, {fillOpacity:0, color:'#888', weight:1}).addTo(leafletMap);
+
+  // Legenda fixa no canto inferior direito — sobrevive a zoom e pan.
+  const legend = L.control({position:'bottomright'});
+  legend.onAdd = function() {
+    const div = L.DomUtil.create('div', 'map-legend');
+    div.innerHTML = `
+      <div style="background:rgba(255,255,255,.95);padding:10px 12px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:12px;line-height:1.7;font-family:var(--font);min-width:140px">
+        <div style="font-weight:700;color:var(--txt-h);margin-bottom:6px;font-size:11px;letter-spacing:.4px;text-transform:uppercase">Situação</div>
+        <div style="display:flex;align-items:center;gap:7px"><span style="width:12px;height:12px;border-radius:50%;background:#2E7D52;border:2px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.3)"></span>Encerrada</div>
+        <div style="display:flex;align-items:center;gap:7px"><span style="width:12px;height:12px;border-radius:50%;background:#DC2626;border:2px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.3)"></span>Em evolução</div>
+        <div style="display:flex;align-items:center;gap:7px"><span style="width:12px;height:12px;border-radius:50%;background:#0369A1;border:2px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.3)"></span>Registrada</div>
+        <div style="display:flex;align-items:center;gap:7px"><span style="width:12px;height:12px;border-radius:50%;background:#FBBF24;border:2px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.3)"></span>Criada</div>
+        <div style="display:flex;align-items:center;gap:7px"><span style="width:12px;height:12px;border-radius:50%;background:#9CA3AF;border:2px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.3)"></span>Em edição</div>
+        <div style="margin-top:8px;padding-top:6px;border-top:1px solid #e5e7eb;font-size:10.5px;color:#6b7280;font-style:italic">Ponto maior = múltiplas inv.</div>
+      </div>`;
+    return div;
+  };
+  legend.addTo(leafletMap);
+
+  markersLayer = L.layerGroup().addTo(leafletMap);
+  renderMapPoints();
+}
+
+function renderMapPoints() {
+  if (!markersLayer) return;
+  markersLayer.clearLayers();
+
+  const priority = ['Em evolução','Registrada','Criada','Em edição','Encerrada'];
+  const groups = {};
+
+  investigacoes.forEach(inv => {
+    let lat = (inv.lat != null && !isNaN(+inv.lat)) ? +inv.lat : null;
+    let lon = (inv.lon != null && !isNaN(+inv.lon)) ? +inv.lon : null;
+    if (lat === null || lon === null) {
+      const c = COORDS_LKP[inv.num];
+      if (!c) return;
+      lat = c[0]; lon = c[1];
+    }
+    const key = lat.toFixed(3) + ',' + lon.toFixed(3);
+    if (!groups[key]) groups[key] = {lat, lon, items:[]};
+    groups[key].items.push(inv);
+  });
+
+  Object.values(groups).forEach(g => {
+    const topSit = priority.find(p => g.items.some(i => i.situacao===p)) || 'Encerrada';
+    const color  = MAP_COLORS[topSit] || '#9CA3AF';
+    const marker = L.marker([g.lat, g.lon], {icon: makeMarkerIcon(color, g.items.length)});
+
+    const html = g.items.map((inv, i) => `
+      <div style="${i < g.items.length-1 ? 'border-bottom:1px solid #e5e7eb;' : ''}padding:8px 0;min-width:260px">
+        <b style="font-size:13px;color:#111">${inv.estab || '—'}</b>
+        ${(inv.ra || RA_LOOKUP[inv.num]) ? `<span style="display:inline-block;margin-left:6px;background:#E8F5EE;color:#2E7D52;font-size:10px;font-weight:600;padding:1px 7px;border-radius:10px">${inv.ra || RA_LOOKUP[inv.num]}</span>` : ''}
+        <br>
+        <span style="font-size:11px;color:#555;line-height:1.9">
+          <b>Nº:</b> ${inv.num}<br>
+          <b>Situação:</b> <span style="color:${MAP_COLORS[inv.situacao]||'#555'};font-weight:600">${inv.situacao}</span><br>
+          <b>Investigação:</b> ${inv.inv || '—'}<br>
+          <b>Espécie:</b> ${inv.especie || '—'}<br>
+          <b>Class. inicial:</b> ${inv.classif || '—'}<br>
+          <b>Doença confirmada:</b> ${inv.confirmada || '<i style="color:#aaa">Não confirmada</i>'}<br>
+          <b>Diagnóstico:</b> ${inv.diag || '—'}<br>
+          <b>Data:</b> ${inv.dataInicio || '—'}
+        </span>
+      </div>`).join('');
+
+    marker.bindPopup(
+      `<div style="max-height:360px;overflow-y:auto;font-family:inherit;padding:0 2px">${html}</div>`,
+      {maxWidth:300, minWidth:260}
+    );
+    markersLayer.addLayer(marker);
+  });
+}
+
+function updateMap() { renderMapPoints(); }
+
+
+const RA_LOOKUP = {"53001080002": "Paranoá", "53001080003": "Plano Piloto", "53001080004": "Planaltina", "53001080005": "Paranoá", "53001080006": "Planaltina", "53001080007": "Sobradinho II", "53001080008": "Brazlândia", "53001080009": "Paranoá", "53001080010": "Recanto das Emas", "53001080011": "Jardim Botânico", "53001080012": "Paranoá", "53001080014": "Planaltina", "53001080015": "Paranoá", "53001080017": "Plano Piloto", "53001080018": "Plano Piloto", "53001080019": "Gama", "53001080020": "Recanto das Emas", "53001080021": "São Sebastião", "53001080022": "Gama", "53001080023": "Gama", "53001080024": "Paranoá", "53001080025": "Paranoá", "53001080026": "Sobradinho", "53001080027": "Paranoá"};
+const RA_COLORS = ['#2E7D52','#4CAF78','#0369A1','#7C3AED','#D97706','#DC2626','#059669','#6D28D9','#0891B2','#9CA3AF'];
+
+function computeRAData(data) {
+  const counts = {};
+  data.forEach(inv => {
+    const ra = inv.ra || RA_LOOKUP[inv.num]; // usa RA do arquivo se disponível
+    if (ra) counts[ra] = (counts[ra] || 0) + 1;
+  });
+  const sorted = Object.entries(counts).sort((a,b) => b[1]-a[1]);
+  return {
+    labels: sorted.map(([k]) => k),
+    counts: sorted.map(([,v]) => v),
+    colors: sorted.map((_,i) => RA_COLORS[i % RA_COLORS.length]),
+    top: sorted[0] || ['—', 0],
+    total: sorted.length,
+  };
+}
+
+
+const PERFIL_LABELS = {"Médico veterinário que atua no serviço privado": "Med. Vet. Privado", "Proprietário ou responsável pelo cuidado com os animais": "Proprietário / Responsável", "Profissional que atua em laboratório de diagnóstico, instituição de ensino ou pesquisa, ou outras instituições públicas ou privadas de interesse veterinário": "Lab. / Ensino / Pesquisa", "Funcionário ou prestador de serviço no estabelecimento de criação animal": "Funcionário / Prestador", "Médico veterinário que atua no serviço oficial": "Med. Vet. Oficial", "Médico veterinário autônomo": "Med. Vet. Autônomo", "Cidadão": "Cidadão"};
+const PERFIL_COLORS = ['#0369A1','#2E7D52','#7C3AED','#D97706','#DC2626','#059669','#6B7280'];
+
+function computePerfilData(data) {
+  const counts = {};
+  data.forEach(inv => {
+    if (!inv.perfil) return;
+    const label = PERFIL_LABELS[inv.perfil] || inv.perfil;
+    counts[label] = (counts[label] || 0) + 1;
+  });
+  const sorted = Object.entries(counts).sort((a,b) => b[1]-a[1]);
+  return {
+    labels: sorted.map(([k]) => k),
+    counts: sorted.map(([,v]) => v),
+    colors: sorted.map((_,i) => PERFIL_COLORS[i % PERFIL_COLORS.length]),
+  };
+}
+
+/* ════ COLOR MAPS ════ */
+const ESPECIE_COLORS = {'Equino':'#1A5C34','Suíno':'#2E7D52','Bovino':'#4CAF78','Abelha':'#D97706','Búfalo':'#0369A1','Ovino':'#7C3AED','Galinha':'#DC2626','Cachorro-do-mato':'#6B7280'};
+const SUSPICION_COLORS = {'Síndrome Vesicular':'#7C3AED','Síndrome Neurológica':'#0369A1','Mormo':'#059669','Brucelose (Brucella abortus)':'#D97706','Antraz / Carbúnculo hemático':'#B91C1C','Tuberculose':'#1A5C34','Anemia Infecciosa Equina':'#6D28D9','Mortalidade sem causa definida':'#92400E'};
+const INV_ESP_COLORS  = {'Ovino':'#7C3AED','Suíno':'#2E7D52','Bovino':'#4CAF78','Equino':'#D97706','Búfalo':'#0369A1','Abelha':'#F59E0B','Elefante Africano':'#92400E'};
+const INV_TIPO_COLORS = {'Síndrome Vesicular':'#7C3AED','Língua azul':'#0369A1','Síndrome Neurológica':'#2563EB','Ectima contagioso':'#D97706','Anemia Infecciosa Equina':'#DC2626','Brucelose (Brucella abortus)':'#D97706','Tuberculose':'#1A5C34','Mormo':'#059669','Loque europeia':'#F59E0B','Antraz/Carbúnculo hemático':'#B91C1C'};
+/* Cores do donut Canal de Notificação. Precisa cobrir até 7 categorias distintas
+   (Telefone, Internet, Aplicativo de mensagem, E-mail, Pessoalmente, Anônimo, Outro sistema)
+   sem repetição — palette ampliada para 10 cores categoricamente espaçadas. */
+const VIA_COLORS    = ['#2E7D52','#0369A1','#D97706','#7C3AED','#DC2626','#059669','#DB2777','#F59E0B','#6366F1','#6B7280'];
+/* Cor única para gráficos de barras sem categorização semântica.
+   Trocar este valor altera Espécie / Doenças / Inv. Tipo / Inv. Espécie de uma vez. */
+const BAR_COLOR_MAIN = '#2E7D52';
+/* Emoji por espécie — exibido como prefixo nos rótulos do eixo Y. */
+const ESPECIE_EMOJI = {
+  'Equino':'🐴','Bovino':'🐮','Suíno':'🐷','Abelha':'🐝','Búfalo':'🐃','Ovino':'🐑',
+  'Galinha':'🐔','Cachorro-do-mato':'🦊','Caprino':'🐐','Pombo':'🕊','Muar':'🫏',
+  'Elefante Africano':'🐘'
+};
+const SIT_COLORS    = {'Encerrada':'#2E7D52','Em edição':'#9CA3AF','Em evolução':'#FBBF24','Registrada':'#0369A1','Criada':'#7C3AED'};
+const CLASSIF_COLORS= {'Caso Provável':'#D97706','Suspeita Descartada':'#2E7D52','Foco':'#DC2626','':'#9CA3AF'};
+const ACAO_COLORS   = ['#2E7D52','#4CAF78','#D97706','#F97316','#DC2626'];
+const REACAO_COLORS = ['#2E7D52','#4CAF78','#D97706','#DC2626'];
+
+/* ════ DATA ════ */
+const notificacoes = [
+  { proto:'43836373', data:'06/02/2026', via:'Telefone',        estab:'Izabel Lopes',                      especie:'Equino',           doenca:'', sindrome:'',                     enquadramento:'Improcedente', ocorrencia:'',           sinais:'', info:'Animal com movimentos de pedalagem, decúbito lateral e prostração em 06/02/2026.', obs:'', motivo:'Suspeita não se enquadra nos critérios de investigação pelo serviço veterinário oficial' },
+  { proto:'80784414', data:'06/02/2026', via:'Telefone',        estab:'Izabel Machado',                      especie:'Equino',           doenca:'', sindrome:'',                     enquadramento:'Improcedente', ocorrencia:'',           sinais:'Alteração comportamental, Alteração de postura/locomoção, Letargia, Movimento de pedalagem', info:'Animal com movimentos de pedalagem, prostração e decúbito lateral em 06/02/2026.', obs:'Classificação pela DIESA para fins de reparo às notificações replicadas.', motivo:'Suspeita não se enquadra nos critérios de investigação pelo serviço veterinário oficial' },
+  { proto:'18566979', data:'06/02/2026', via:'Internet',        estab:'Francisco Moreira', especie:'Equino',           doenca:'', sindrome:'',                     enquadramento:'Improcedente', ocorrencia:'',           sinais:'Alteração comportamental, Decúbito, Movimento de pedalagem, Apatia/Cansaço', info:'Animal com pedalagem, prostração e decúbito lateral sem conseguir levantar.', obs:'', motivo:'Dados não permitiram localizar o estabelecimento e não foi possível contatar o notificante' },
+  { proto:'81373421', data:'11/02/2026', via:'Internet',        estab:'Suinocultura Dois Irmãos LTDA',                 especie:'Suíno',             doenca:'', sindrome:'Síndrome Vesicular',   enquadramento:'Procedente',   ocorrencia:'53001080002', sinais:'Alteração de postura/locomoção, Claudicação/Manqueira, Lesão cicatrizada em membros, Lesão cicatrizada em boca/focinho', info:'Erupções cutâneas nas faces laterais dos membros e claudicação.', obs:'', motivo:'' },
+  { proto:'74240173', data:'06/02/2026', via:'Telefone',        estab:'Teresinha Souza',                                 especie:'Equino',            doenca:'', sindrome:'',                     enquadramento:'Improcedente', ocorrencia:'',           sinais:'', info:'Animal com pedalagem, decúbito lateral e prostração em 06/02/2026.', obs:'Classificação pela DIESA para reparo às notificações replicadas.', motivo:'Suspeita não se enquadra nos critérios de investigação pelo serviço veterinário oficial' },
+  { proto:'99758642', data:'06/02/2026', via:'Telefone',        estab:'Teresinha Souza',                                 especie:'Equino',            doenca:'', sindrome:'Síndrome Neurológica', enquadramento:'Procedente',   ocorrencia:'53001080003', sinais:'', info:'', obs:'Criada e classificada pela DIESA para avaliar comportamento do sistema.', motivo:'' },
+  { proto:'34733185', data:'13/02/2026', via:'E-mail',          estab:'Alimentos São Francisco COOPERATIVA',                             especie:'Bovino',            doenca:'Brucelose (Brucella abortus)', sindrome:'', enquadramento:'Procedente', ocorrencia:'53001080004', sinais:'', info:'', obs:'', motivo:'' },
+  { proto:'22117603', data:'19/02/2026', via:'App de mensagem', estab:'Neusa Batista',                         especie:'Abelha',            doenca:'Mortalidade sem causa definida', sindrome:'', enquadramento:'Procedente', ocorrencia:'53001080005', sinais:'', info:'As abelhas estão fracas e morrendo. O enxame estava forte nos dias anteriores.', obs:'Mortalidade com sinais neurológicos — suspeita de intoxicação.', motivo:'' },
+  { proto:'66927583', data:'27/02/2026', via:'App de mensagem', estab:'Antônia Alves',                               especie:'Equino',            doenca:'Mormo', sindrome:'', enquadramento:'Procedente', ocorrencia:'53001080006', sinais:'Hiperemia de mucosas, Lesões cutâneas', info:'Veterinário da EMATER notificou via WhatsApp: égua com secreção ocular, conjuntivite e lesões de pele.', obs:'', motivo:'' },
+  { proto:'93403314', data:'09/03/2026', via:'Telefone',        estab:'Indústria Água Fria S.A.',                          especie:'Suíno',             doenca:'', sindrome:'Síndrome Vesicular',   enquadramento:'Procedente',   ocorrencia:'53001080009', sinais:'Alteração de postura/locomoção, Claudicação/Manqueira, Lesão cicatrizada em membros', info:'', obs:'', motivo:'' },
+  { proto:'51519439', data:'15/03/2026', via:'App de mensagem', estab:'Wagner Dias',                     especie:'Bovino',            doenca:'Antraz / Carbúnculo hemático', sindrome:'', enquadramento:'Procedente', ocorrencia:'53001080010', sinais:'', info:'Edemaciamento facial, sangramento nasal e hematoquesia. Curso agudo com óbito logo após os sinais.', obs:'Bovino fêmea (+36 meses). Hígido na ordenha da manhã; óbito à tarde. Fármacos administrados sem sucesso.', motivo:'' },
+  { proto:'23557474', data:'17/03/2026', via:'Internet',        estab:'Izabel Lopes',               especie:'Bovino',            doenca:'', sindrome:'Síndrome Neurológica', enquadramento:'Procedente',   ocorrencia:'53001080011', sinais:'Paralisia de membros', info:'Animal em decúbito esternal desde 08/03, evoluindo para lateral. Incapacidade progressiva de apreender alimento, sialorreia. Óbito em 14/03; necropsia realizada.', obs:'Orientação de MV do HV UniCEUB. Necropsia: hiperemia encefálica e abomaso-duodenite hemorrágica. Amostras para histopatologia.', motivo:'' },
+  { proto:'86593851', data:'18/03/2026', via:'Telefone',        estab:'Ricardo Ribeiro',                     especie:'Suíno',             doenca:'', sindrome:'Síndrome Vesicular',   enquadramento:'Procedente',   ocorrencia:'53001080012', sinais:'', info:'Lesões podais.', obs:'Monitoramento periódico de lesões podais em suínos.', motivo:'' },
+  { proto:'78680259', data:'24/03/2026', via:'Internet',        estab:'Granja Santa Clara S/A',                         especie:'Equino',            doenca:'', sindrome:'Síndrome Neurológica', enquadramento:'Procedente',   ocorrencia:'53001080014', sinais:'', info:'Animal teve convulsão e óbito no mesmo dia (05/03/2026). Caso agudo de curso muito rápido.', obs:'Suspeita de encefalite equina do leste / encefalite equina do oeste.', motivo:'' },
+  { proto:'34957437', data:'25/03/2026', via:'App de mensagem', estab:'Benedita Marques',                              especie:'Bovino',            doenca:'', sindrome:'Síndrome Neurológica', enquadramento:'Procedente',   ocorrencia:'53001080013', sinais:'Alteração de postura/locomoção, Depressão, Decúbito, Sialorreia/Salivação', info:'Tratador relatou animal apático com sialorréia no domingo 22/03; em decúbito desde segunda.', obs:'', motivo:'' },
+  { proto:'48726058', data:'28/03/2026', via:'Pessoalmente',    estab:'Conceição Ribeiro',                       especie:'Búfalo',            doenca:'Tuberculose', sindrome:'', enquadramento:'Procedente', ocorrencia:'53001080015', sinais:'', info:'', obs:'', motivo:'' },
+  { proto:'19351564', data:'30/03/2026', via:'E-mail',          estab:'Izabel Machado',                      especie:'Equino',            doenca:'Anemia Infecciosa Equina', sindrome:'', enquadramento:'Procedente', ocorrencia:'53001080016', sinais:'', info:'Sem sinais clínicos.', obs:'Animal apreendido em via pública. Resultado SANTE Nº 2412/DF – PCR506883, de 30/03/2026.', motivo:'' },
+  { proto:'49353953', data:'07/04/2026', via:'Internet',        estab:'Teresinha Rocha',       especie:'Ovino',             doenca:'', sindrome:'', enquadramento:'Improcedente', ocorrencia:'',           sinais:'', info:'Amostras ao LVB para estudo soroepidemiológico do Vírus da Língua Azul. Nenhum animal com sinais.', obs:'Animais do inquérito de ovinos 2026.', motivo:'Suspeita não se enquadra nos critérios de investigação pelo serviço veterinário oficial' },
+  { proto:'51498671', data:'01/04/2026', via:'Telefone',        estab:'Sítio Vale Verde EPP',                     especie:'Galinha',           doenca:'', sindrome:'', enquadramento:'Improcedente', ocorrencia:'',           sinais:'', info:'Alta mortalidade no Aviário 01 por falha elétrica — refrigeração interrompida, temperatura elevada. Demais aviários normais.', obs:'Mortalidade de 23.548 aves por causa não infecciosa (sinistro elétrico).', motivo:'Suspeita não se enquadra nos critérios de investigação pelo serviço veterinário oficial' },
+  { proto:'22359524', data:'10/04/2026', via:'Internet',        estab:'Aparecida Rocha',                            especie:'Bovino',            doenca:'', sindrome:'', enquadramento:'Improcedente', ocorrencia:'',           sinais:'', info:'Trematódeos no fígado detectados em inspeção post mortem — Fasciolose hepática.', obs:'Fasciolose (lista 4 da IN 50/2013): notificação mensal obrigatória, mas não é alvo de investigação pelo SVO.', motivo:'Suspeita não se enquadra nos critérios de investigação pelo serviço veterinário oficial' },
+  { proto:'27641327', data:'10/04/2026', via:'Telefone',        estab:'Indústria Água Fria S.A.',                          especie:'Suíno',             doenca:'', sindrome:'Síndrome Vesicular',   enquadramento:'Procedente',   ocorrencia:'53001080024', sinais:'Lesão cicatrizada em membros', info:'', obs:'', motivo:'' },
+  { proto:'15222360', data:'21/04/2026', via:'Telefone',        estab:'Suinocultura Alto da Serra S/A',                 especie:'Suíno',             doenca:'', sindrome:'Síndrome Vesicular',   enquadramento:'Procedente',   ocorrencia:'53001080025', sinais:'Claudicação/Manqueira', info:'Erupções cutâneas nas faces laterais dos membros e claudicação.', obs:'', motivo:'' },
+  { proto:'18405558', data:'30/04/2026', via:'Telefone',        estab:'Alimentos Dois Irmãos S/A',                especie:'Bovino',            doenca:'', sindrome:'Síndrome Vesicular',   enquadramento:'Procedente',   ocorrencia:'53001080026', sinais:'Lesão cicatrizada em teto/úbere', info:'Produtor procurou EMATER para tratar vaca com lesões nos tetos. Fotos com qualidade insuficiente.', obs:'Foto inconclusiva — necessidade de inspeção clínica in loco.', motivo:'' },
+  { proto:'24977944', data:'05/05/2026', via:'Telefone',        estab:'Indústria Água Fria S.A.',                          especie:'Suíno',             doenca:'', sindrome:'Síndrome Vesicular',   enquadramento:'Procedente',   ocorrencia:'53001080027', sinais:'Lesão cicatrizada em membros', info:'', obs:'', motivo:'' },
+  { proto:'60608192', data:'06/05/2026', via:'Internet',        estab:'Sem nome',                                  especie:'Cachorro-do-mato',  doenca:'', sindrome:'', enquadramento:'Improcedente', ocorrencia:'',           sinais:'Dispneia/Dificuldade respiratória, Letargia', info:'Secreção ocular purulenta, secreção nasal, tosse e espirro.', obs:'Sinais clínicos e espécie não compatíveis com doenças listadas na IN nº 50/2013 do MAPA.', motivo:'Suspeita não se enquadra nos critérios de investigação pelo serviço veterinário oficial' },
+];
+const investigacoes = [
+  { num:'53001080001', lat:null, lon:null, situacao:'Em edição', inv:'Raiva', classif:'', especie:'', confirmada:'', diag:'Não se aplica', estab:'Benedita Lima', amostras:'Não', pecuaria:'', dataInicio:'04/02/2026', dataInv:'04/02/2026', acao:null, reacao:null },
+  { num:'53001080016', situacao:'Criada',      inv:'Anemia Infecciosa Equina', classif:'',                   especie:'',       confirmada:'',                           diag:'',                                              estab:'Izabel Machado',           amostras:'Não', pecuaria:'',                                  dataInicio:'30/03/2026', dataInv:'',           acao:4.6,  reacao:null },
+  { num:'53001080027', situacao:'Encerrada',   inv:'Síndrome Vesicular',       classif:'Suspeita Descartada', especie:'Suíno',  confirmada:'',                           diag:'Suspeita Descartada de Síndrome Vesicular',     estab:'Indústria Água Fria S.A.',               amostras:'Não', pecuaria:'',                                  dataInicio:'05/05/2026', dataInv:'05/05/2026', acao:1.4,  reacao:3.5 },
+  { num:'53001080026', situacao:'Encerrada',   inv:'Síndrome Vesicular',       classif:'Suspeita Descartada', especie:'Bovino', confirmada:'',                           diag:'Suspeita Descartada de Síndrome Vesicular',     estab:'Alimentos Dois Irmãos S/A',     amostras:'Não', pecuaria:'Leite - semi-intensivo',            dataInicio:'30/04/2026', dataInv:'30/04/2026', acao:1.3,  reacao:6.0 },
+  { num:'53001080025', situacao:'Encerrada',   inv:'Síndrome Vesicular',       classif:'Suspeita Descartada', especie:'Suíno',  confirmada:'',                           diag:'Suspeita Descartada de Síndrome Vesicular',     estab:'Suinocultura Alto da Serra S/A',      amostras:'Não', pecuaria:'Comercial tecnificada ciclo completo', dataInicio:'21/04/2026', dataInv:'22/04/2026', acao:4.5,  reacao:27.0 },
+  { num:'53001080024', situacao:'Encerrada',   inv:'Síndrome Vesicular',       classif:'Suspeita Descartada', especie:'Suíno',  confirmada:'',                           diag:'Suspeita Descartada de Síndrome Vesicular',     estab:'Indústria Água Fria S.A.',               amostras:'Não', pecuaria:'',                                  dataInicio:'10/04/2026', dataInv:'10/04/2026', acao:1.3,  reacao:4.0 },
+  { num:'53001080023', situacao:'Encerrada',   inv:'Ectima contagioso',        classif:'Caso Provável',       especie:'Ovino',  confirmada:'',                           diag:'Caso descartado de Ectima contagioso',          estab:'Granja Boa Esperança S.A.',                 amostras:'Não', pecuaria:'Corte',                             dataInicio:'07/04/2026', dataInv:'07/04/2026', acao:null, reacao:null },
+  { num:'53001080022', situacao:'Encerrada',   inv:'Língua azul',              classif:'Caso Provável',       especie:'Ovino',  confirmada:'',                           diag:'',                                              estab:'Granja Boa Esperança S.A.',                 amostras:'Sim', pecuaria:'Corte',                             dataInicio:'07/04/2026', dataInv:'07/04/2026', acao:null, reacao:null },
+  { num:'53001080021', situacao:'Encerrada',   inv:'Língua azul',              classif:'Caso Provável',       especie:'Ovino',  confirmada:'',                           diag:'Caso descartado de Língua azul',                estab:'Wagner Carvalho',     amostras:'Não', pecuaria:'Corte',                             dataInicio:'07/04/2026', dataInv:'07/04/2026', acao:null, reacao:null },
+  { num:'53001080020', situacao:'Encerrada',   inv:'Língua azul',              classif:'Caso Provável',       especie:'Ovino',  confirmada:'',                           diag:'',                                              estab:'Solange Medeiros', amostras:'Não', pecuaria:'Corte',                             dataInicio:'07/04/2026', dataInv:'07/04/2026', acao:null, reacao:null },
+  { num:'53001080019', situacao:'Encerrada',   inv:'Língua azul',              classif:'Caso Provável',       especie:'Ovino',  confirmada:'',                           diag:'Caso descartado de Língua azul',                estab:'Benedita Nunes',                  amostras:'Não', pecuaria:'Corte',                             dataInicio:'07/04/2026', dataInv:'07/04/2026', acao:null, reacao:null },
+  { num:'53001080018', situacao:'Em edição',   inv:'Anemia Infecciosa Equina', classif:'Foco',                especie:'Equino', confirmada:'Anemia Infecciosa Equina',   diag:'Foco de Anemia infecciosa equina',              estab:'Izabel Machado',           amostras:'Não', pecuaria:'',                                  dataInicio:'31/03/2026', dataInv:'31/03/2026', acao:null, reacao:null },
+  { num:'53001080017', situacao:'Em edição',   inv:'',                         classif:'',                   especie:'',       confirmada:'',                            diag:'',                                              estab:'Izabel Machado',           amostras:'Não', pecuaria:'',                                  dataInicio:'31/03/2026', dataInv:'31/03/2026', acao:null, reacao:null },
+  { num:'53001080015', situacao:'Em evolução', inv:'Tuberculose',              classif:'Foco',                especie:'Búfalo', confirmada:'Tuberculose',                diag:'Foco de Tuberculose',                           estab:'Conceição Ribeiro',             amostras:'Não', pecuaria:'Leite - semi-intensivo',            dataInicio:'28/03/2026', dataInv:'28/03/2026', acao:3.4,  reacao:3.0 },
+  { num:'53001080014', situacao:'Encerrada',   inv:'Síndrome Neurológica',     classif:'Suspeita Descartada', especie:'Equino', confirmada:'',                           diag:'Suspeita Descartada de Síndrome Neurológica',  estab:'Granja Santa Clara S/A',              amostras:'Não', pecuaria:'',                                  dataInicio:'24/03/2026', dataInv:'25/03/2026', acao:19.6, reacao:23.2 },
+  { num:'53001080013', situacao:'Encerrada',   inv:'Síndrome Neurológica',     classif:'Caso Provável',       especie:'Bovino', confirmada:'',                           diag:'',                                              estab:'Benedita Marques',                   amostras:'Sim', pecuaria:'Misto',                             dataInicio:'25/03/2026', dataInv:'25/03/2026', acao:4.3,  reacao:5.3 },
+  { num:'53001080012', situacao:'Encerrada',   inv:'Síndrome Vesicular',       classif:'Suspeita Descartada', especie:'Suíno',  confirmada:'',                           diag:'Suspeita Descartada de Síndrome Vesicular',     estab:'Ricardo Ribeiro',          amostras:'Não', pecuaria:'Comercial tecnificada terminação',  dataInicio:'18/03/2026', dataInv:'19/03/2026', acao:0.6,  reacao:17.0 },
+  { num:'53001080011', situacao:'Registrada',  inv:'Síndrome Neurológica',     classif:'Caso Provável',       especie:'Bovino', confirmada:'',                           diag:'',                                              estab:'Izabel Lopes',    amostras:'Sim', pecuaria:'Corte - ciclo completo',            dataInicio:'17/03/2026', dataInv:'18/03/2026', acao:8.9,  reacao:13.5 },
+  { num:'53001080010', situacao:'Encerrada',   inv:'Antraz/Carbúnculo hemático',classif:'Suspeita Descartada',especie:'Bovino', confirmada:'',                           diag:'Suspeita Descartada de Antraz/Carbúnculo hemático', estab:'Wagner Dias',    amostras:'Não', pecuaria:'Leite - semi-intensivo',            dataInicio:'15/03/2026', dataInv:'16/03/2026', acao:0.8,  reacao:14.9 },
+  { num:'53001080009', situacao:'Encerrada',   inv:'Síndrome Vesicular',       classif:'Suspeita Descartada', especie:'Suíno',  confirmada:'',                           diag:'Suspeita Descartada de Síndrome Vesicular',     estab:'Indústria Água Fria S.A.',               amostras:'Não', pecuaria:'',                                  dataInicio:'09/03/2026', dataInv:'09/03/2026', acao:1.2,  reacao:5.0 },
+  { num:'53001080008', situacao:'Encerrada',   inv:'Ectima contagioso',        classif:'Caso Provável',       especie:'Ovino',  confirmada:'Ectima contagioso',          diag:'',                                              estab:'Avicultura São Francisco S.A.',                   amostras:'Sim', pecuaria:'Corte - recria',                    dataInicio:'05/03/2026', dataInv:'05/03/2026', acao:null, reacao:null },
+  { num:'53001080007', situacao:'Encerrada',   inv:'Língua azul',              classif:'Caso Provável',       especie:'Ovino',  confirmada:'',                           diag:'Caso descartado de Língua azul',                estab:'Rancho Água Fria S/A',                      amostras:'Sim', pecuaria:'Corte',                             dataInicio:'06/03/2026', dataInv:'06/03/2026', acao:null, reacao:null },
+  { num:'53001080006', situacao:'Encerrada',   inv:'Mormo',                    classif:'Suspeita Descartada', especie:'Equino', confirmada:'',                           diag:'Suspeita Descartada de Mormo',                  estab:'Antônia Alves',                    amostras:'Não', pecuaria:'',                                  dataInicio:'27/02/2026', dataInv:'28/02/2026', acao:1.2,  reacao:26.0 },
+  { num:'53001080005', situacao:'Encerrada',   inv:'Loque europeia',           classif:'Caso Provável',       especie:'Abelha', confirmada:'Loque europeia',             diag:'Foco de Loque europeia',                        estab:'Neusa Batista',              amostras:'Sim', pecuaria:'Apicultura fixa',                   dataInicio:'19/02/2026', dataInv:'19/02/2026', acao:0.6,  reacao:3.0 },
+  { num:'53001080004', situacao:'Encerrada',   inv:'Brucelose (Brucella abortus)', classif:'Caso Provável',  especie:'Bovino', confirmada:'Brucelose (Brucella abortus)',diag:'',                                              estab:'Alimentos São Francisco COOPERATIVA',                  amostras:'Não', pecuaria:'Leite - semi-intensivo',            dataInicio:'13/02/2026', dataInv:'13/02/2026', acao:4.4,  reacao:2.6 },
+  { num:'53001080003', situacao:'Em edição',   inv:'Síndrome Neurológica',     classif:'Caso Provável',       especie:'Equino', confirmada:'',                           diag:'',                                              estab:'Teresinha Souza',                      amostras:'Sim', pecuaria:'',                                  dataInicio:'06/02/2026', dataInv:'06/02/2026', acao:0.2,  reacao:7.5 },
+  { num:'53001080002', situacao:'Encerrada',   inv:'Síndrome Vesicular',       classif:'Suspeita Descartada', especie:'Suíno',  confirmada:'',                           diag:'Suspeita Descartada de Síndrome Vesicular',     estab:'Suinocultura Dois Irmãos LTDA',      amostras:'Não', pecuaria:'Comercial tecnificada terminação',  dataInicio:'11/02/2026', dataInv:'12/02/2026', acao:0.6,  reacao:18.1 },
+];
+/* ════ END OF DATA ════ */
+
+
+/* ════ LOCALSTORAGE ════ */
+const STORAGE_NOT = 'sisbravet_not_v2';
+const STORAGE_INV = 'sisbravet_inv_v2';
+
+function saveToStorage() {
+  try {
+    localStorage.setItem(STORAGE_NOT, JSON.stringify(notificacoes));
+    localStorage.setItem(STORAGE_INV, JSON.stringify(investigacoes));
+    localStorage.setItem('sisbravet_updated', new Date().toLocaleString('pt-BR'));
+  } catch(e) { console.warn('localStorage save failed:', e); }
+}
+
+function loadFromStorage(key) {
+  try {
+    const d = localStorage.getItem(key);
+    return d ? JSON.parse(d) : null;
+  } catch { return null; }
+}
+
+/* ════ EXCEL DATE UTILS ════ */
+function excelDateToStr(val) {
+  if (!val && val !== 0) return '';
+  if (val instanceof Date) return val.toLocaleDateString('pt-BR');
+  if (typeof val === 'string') {
+    // Already "DD/MM/YYYY HH:MM" or "DD/MM/YYYY"
+    const m = val.match(/^(\d{2}\/\d{2}\/\d{4})/);
+    if (m) return m[1];
+    // Try YYYY-MM-DD
+    const m2 = val.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m2) return `${m2[3]}/${m2[2]}/${m2[1]}`;
+    return val.split(' ')[0] || '';
+  }
+  if (typeof val === 'number') {
+    // Excel serial date
+    const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+    return d.toLocaleDateString('pt-BR');
+  }
+  return '';
+}
+
+function excelDateTimeToDate(dateVal, timeVal) {
+  let d = null;
+  if (dateVal instanceof Date) {
+    d = new Date(dateVal);
+  } else if (typeof dateVal === 'number') {
+    d = new Date(Math.round((dateVal - 25569) * 86400 * 1000));
+  } else if (typeof dateVal === 'string') {
+    // Suporta DD/MM/YYYY e YYYY-MM-DD
+    const m1 = dateVal.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+    if (m1) d = new Date(+m1[3], +m1[2]-1, +m1[1]);
+    else {
+      const m2 = dateVal.match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (m2) d = new Date(+m2[1], +m2[2]-1, +m2[3]);
+    }
+  }
+  if (!d) return null;
+  // timeVal pode ser Date (XLSX.js), string ou número serial
+  if (timeVal) {
+    if (timeVal instanceof Date) {
+      d.setHours(timeVal.getHours(), timeVal.getMinutes(), 0, 0);
+    } else if (typeof timeVal === 'string') {
+      const tm = timeVal.match(/(\d{1,2}):(\d{2})/);
+      if (tm) d.setHours(+tm[1], +tm[2], 0, 0);
+    } else if (typeof timeVal === 'number') {
+      const totalMin = Math.round(timeVal * 24 * 60);
+      d.setHours(Math.floor(totalMin/60), totalMin%60, 0, 0);
+    }
+  }
+  return d;
+}
+
+function computeAcaoFromRow(row) {
+  const sus = row['Data de início da suspeita'] || row['Provável início'] || row['Data de provável início'];
+  const not = row['Data da notificação'] || row['Notificação'];
+  if (!sus || !not) return null;
+  try {
+    const dSus = excelDateTimeToDate(sus, null);
+    const dNot = excelDateTimeToDate(not, null);
+    if (!dSus || !dNot) return null;
+    return +((dNot - dSus) / 86400000).toFixed(1);
+  } catch { return null; }
+}
+
+function computeReacaoFromRow(row) {
+  const nd = row['Data da notificação'] || row['Notificação'];
+  const nh = row['Hora da notificação'];
+  const id = row['Data do início da investigação'] || row['Início da investigação'];
+  const ih = row['Hora do início da investigação'] || row['Hora inicial'];
+  if (!nd || !id) return null;
+  try {
+    const dNot = excelDateTimeToDate(nd, nh);
+    const dInv = excelDateTimeToDate(id, ih);
+    if (!dNot || !dInv) return null;
+    const hours = (dInv - dNot) / 3600000;
+    if (hours < 0 || hours > 8760) return null; // descarta valores impossíveis (>1 ano)
+    return +hours.toFixed(1);
+  } catch { return null; }
+}
+
+/* ════ IMPORT: MAP ROW → NOTIFICATION OBJECT ════ */
+function rowToNotification(row) {
+  // Formato atual do SISBRAVET (planilha "2. Notificações"):
+  //   - Data Notificação (datetime)        - Hora Notificação (time, ignorada por enquanto)
+  //   - Nome do Estabelecimento            - Espécie / Doença / Síndrome
+  //   - Número da Ocorrência
+  //
+  // IMPORTANTE: As colunas 'Doença' e 'Síndrome' são MUTUAMENTE EXCLUSIVAS na planilha.
+  // A coluna 'Suspeita Clínica' é redundante (repete uma das duas) — NÃO usar como
+  // fallback de 'sindrome', senão doenças puras (Brucelose, AIE…) ficariam com o
+  // campo sindrome populado e o chip da tabela perderia a distinção visual.
+  return {
+    proto:          String(row['Número do protocolo'] || '').trim(),
+    data:           excelDateToStr(row['Data Notificação']),
+    via:            String(row['Via de Recebimento'] || '').trim(),
+    estab:          String(row['Nome do Estabelecimento'] || '').trim(),
+    especie:        String(row['Espécie'] || '').trim(),
+    doenca:         String(row['Doença'] || '').trim(),
+    sindrome:       String(row['Síndrome'] || '').trim(),
+    enquadramento:  String(row['Enquadramento'] || '').trim(),
+    ocorrencia:     String(row['Número da Ocorrência'] || '').trim(),
+    sinais:         String(row['Sinais'] || '').trim(),
+    info:           String(row['Informações Complementares'] || '').trim(),
+    obs:            String(row['Observações'] || '').trim(),
+    motivo:         String(row['Motivo da Improcedência'] || '').trim(),
+    perfil:         '',  // não existe nesta planilha de notificações
+  };
+}
+
+/* ════ IMPORT: MAP ROW → INVESTIGATION OBJECT ════ */
+function parseDMS(val) {
+  // Converte DMS (-15°55'27.5'') ou decimal para número
+  if (val == null || val === '') return null;
+  const s = String(val).trim();
+  const m = s.match(/^(-?\d+)[°d](\d+)[']([\d.]+)/);
+  if (m) {
+    const sign = +m[1] < 0 ? -1 : 1;
+    return +(sign * (Math.abs(+m[1]) + +m[2]/60 + +m[3]/3600)).toFixed(6);
+  }
+  const n = parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+
+function timeObjToHours(val) {
+  // Converte objeto time (HH:MM:SS), string ou número serial Excel para horas decimais
+  if (val == null) return null;
+  if (typeof val === 'object' && val.getHours) return +(val.getHours() + val.getMinutes()/60).toFixed(1);
+  if (typeof val === 'string') { const m=val.match(/(\d+):(\d+)/); return m ? +(+m[1]+m[2]/60).toFixed(1) : null; }
+  if (typeof val === 'number') return +(val * 24).toFixed(1); // fração do dia
+  return null;
+}
+
+/* Converte 'HH:MM:SS' (suporta valores > 24h como "27:00:00") em horas decimais.
+   Também aceita objeto Date (caso o XLSX.js converta) ou número (fração do dia). */
+function parseHHMMSS(val) {
+  if (val == null || val === '') return null;
+  if (typeof val === 'string') {
+    const m = val.trim().match(/^(\d+):(\d+)(?::(\d+))?$/);
+    if (!m) return null;
+    return +(+m[1] + (+m[2])/60 + ((+m[3])||0)/3600).toFixed(2);
+  }
+  if (typeof val === 'object' && val.getHours) {
+    return +(val.getHours() + val.getMinutes()/60 + val.getSeconds()/3600).toFixed(2);
+  }
+  if (typeof val === 'number') return +(val * 24).toFixed(2);
+  return null;
+}
+
+function rowToInvestigation(row) {
+  // Formato atual do SISBRAVET (planilha "3. Investigações2026"):
+  //   - Espécie (animal) vs "Espécie principal" (flag Sim/Não) — usar Espécie
+  //   - RelPropriedade.Latitude/Longitude em formato DMS
+  //   - RelPropriedade.RA contém a Região Administrativa
+  //   - Tempo Ação (numérico em dias) e Tempo de Reação (string "HH:MM:SS")
+  //     são lidos cegamente da planilha — não há fallback de cálculo.
+
+  // Tempo de Ação: valor cru da planilha (em dias)
+  let acao = null;
+  const acaoRaw = row['Tempo Ação'];
+  if (acaoRaw != null && String(acaoRaw).trim() !== '' && !isNaN(+acaoRaw)) {
+    acao = +(+acaoRaw).toFixed(1);
+  }
+
+  // Tempo de Reação: string 'HH:MM:SS' (suporta valores >= 24h)
+  const reacao = parseHHMMSS(row['Tempo de Reação']);
+
+  // Coordenadas DMS de RelPropriedade.* (planilha traz sem sinal: "15°33'55.4''")
+  let lat = parseDMS(row['RelPropriedade.Latitude']);
+  let lon = parseDMS(row['RelPropriedade.Longitude']);
+  if (lat != null && lon != null) {
+    if (lat > 0) lat = -lat;                                  // Sul → negativo
+    if (lon > 0) lon = -lon;                                  // Oeste → negativo
+    if (lat < -30) { const t=lat; lat=lon; lon=t; }           // se vier trocado
+    if (lat > -14 || lat < -17 || lon > -46 || lon < -49) {   // sanity-check DF
+      lat = null; lon = null;
+    }
+  } else { lat = null; lon = null; }
+
+  // Protocolo de origem: pode ser um número de notificação ou marcar 'vigilância ativa'.
+  // Normalizamos: se contiver "vigil", virtualmente vazio (será mostrado como tag depois).
+  let proto = String(row['Número do protocolo'] || '').trim();
+  if (/vigil/i.test(proto)) proto = '';
+
+  return {
+    num:        String(row['Número da investigação'] || '').trim(),
+    proto,
+    situacao:   String(row['Situação'] || '').trim(),
+    inv:        String(row['Investigação'] || '').trim(),
+    classif:    String(row['Classificação inicial da investigação'] || '').trim(),
+    especie:    String(row['Espécie'] || '').trim(),                            // ← corrigido (não usar 'Espécie principal')
+    diag:       String(row['Diagnóstico final'] || '').trim(),
+    confirmada: String(row['Doença confirmada'] || '').trim(),
+    estab:      String(row['Nome do estabelecimento'] || '').trim(),
+    amostras:   String(row['Coleta de amostras'] || '').trim(),
+    pecuaria:   String(row['Característica pecuária'] || '').trim(),
+    dataInicio: excelDateToStr(row['Data da notificação']),
+    dataInv:    excelDateToStr(row['Data do início da investigação']),
+    acao,
+    reacao,
+    perfil:     String(row['Perfil do notificante'] || '').trim(),
+    ra:         String(row['RelPropriedade.RA'] || '').trim(),                  // ← corrigido (com prefixo)
+    lat, lon,
+  };
+}
+
+/* ════ MERGE FUNCTIONS ════ */
+/* Protocolos bloqueados — entradas erradas no SISBRAVET que devem ser ignoradas
+   tanto na importação (não entram) quanto após (são removidas do dataset atual).
+   Para reativar um protocolo, basta tirá-lo deste Set. */
+const BLOCKED_PROTOCOLS = new Set([
+  '26000162',
+  '26000163',
+  '26000171',
+  '26000362'
+]);
+
+/* Investigações bloqueadas — números de investigação que não existem mais nas
+   exportações atuais do SISBRAVET (lixo, testes ou divergências internas).
+   Aplicada da mesma forma que BLOCKED_PROTOCOLS. */
+const BLOCKED_INVESTIGATIONS = new Set([
+  '53001080001',  // TESTE (Raiva, sem dados reais)
+  '53001080016',  // Anemia Infecciosa Equina — Apreensão de Animais
+  '53001080017',  // Investigação vazia — Apreensão de Animais
+  '53001080023'   // Ectima contagioso — HARAS GREGÓRIO (duplicada de 080022)
+]);
+
+function mergeNotifications(rows) {
+  let added = 0, updated = 0, skipped = 0, blocked = 0;
+  rows.forEach(row => {
+    const novo = rowToNotification(row);
+    if (!novo.proto) return;
+    if (BLOCKED_PROTOCOLS.has(String(novo.proto).trim())) { blocked++; return; }
+    if (novo.especie === 'Elefante Africano') { skipped++; return; }
+    const idx = notificacoes.findIndex(n => n.proto === novo.proto);
+    if (idx === -1) {
+      notificacoes.push(novo);
+      added++;
+    } else {
+      const atual = notificacoes[idx];
+      const campos = ['enquadramento','motivo','sinais','info','obs','doenca','sindrome','via','estab','especie','ocorrencia'];
+      let mudou = false;
+      campos.forEach(k => { if (novo[k] !== undefined && novo[k] !== atual[k]) { atual[k] = novo[k]; mudou = true; } });
+      if (mudou) updated++;
+    }
+  });
+  return { added, updated, skipped, blocked };
+}
+
+/* Aplica a blocklist sobre o estado atual de notificacoes — remove protocolos
+   que talvez já tenham sido importados antes de a blocklist existir. */
+function purgeBlockedProtocols() {
+  const before = notificacoes.length;
+  for (let i = notificacoes.length - 1; i >= 0; i--) {
+    if (BLOCKED_PROTOCOLS.has(String(notificacoes[i].proto).trim())) {
+      notificacoes.splice(i, 1);
+    }
+  }
+  return before - notificacoes.length;
+}
+
+function mergeInvestigations(rows) {
+  let added = 0, updated = 0, skipped = 0, blocked = 0;
+  rows.forEach(row => {
+    const novo = rowToInvestigation(row);
+    if (!novo.num) return;
+    if (BLOCKED_INVESTIGATIONS.has(String(novo.num).trim())) { blocked++; return; }
+    const idx = investigacoes.findIndex(i => i.num === novo.num);
+    if (idx === -1) {
+      // Novo registro
+      investigacoes.push(novo);
+      added++;
+    } else {
+      // Atualiza campos que podem mudar na planilha
+      const atual = investigacoes[idx];
+      const campos = ['situacao','inv','classif','especie','diag','confirmada','dataInicio','dataInv','acao','reacao','amostras','pecuaria','estab','perfil','ra','proto'];
+      let mudou = false;
+      campos.forEach(k => { if (novo[k] !== undefined && novo[k] !== atual[k]) { atual[k] = novo[k]; mudou = true; } });
+      if (novo.lat != null) { atual.lat = novo.lat; atual.lon = novo.lon; }
+      if (mudou) updated++;
+    }
+  });
+  // Garante coords para todos via lookup fixo
+  investigacoes.forEach(inv => {
+    if ((inv.lat == null || inv.lon == null) && COORDS_LKP[inv.num]) {
+      [inv.lat, inv.lon] = COORDS_LKP[inv.num];
+    }
+  });
+  return { added, updated, skipped, blocked };
+}
+
+/* Remove do estado atual qualquer investigação cujo número esteja na blocklist.
+   Espelha purgeBlockedProtocols para o array investigacoes. */
+function purgeBlockedInvestigations() {
+  const before = investigacoes.length;
+  for (let i = investigacoes.length - 1; i >= 0; i--) {
+    if (BLOCKED_INVESTIGATIONS.has(String(investigacoes[i].num).trim())) {
+      investigacoes.splice(i, 1);
+    }
+  }
+  return before - investigacoes.length;
+}
+
+/* ════ DETECT SHEET TYPE ════ */
+function detectSheetType(headers) {
+  const h = headers.map(x => String(x).toLowerCase().trim());
+  // Notificação identificada primeiro — 'enquadramento' é exclusivo desse arquivo
+  if (h.includes('enquadramento')) return 'not';
+  // Investigação: campo-chave único (e ausência de enquadramento confirma)
+  if (h.includes('número da investigação') || h.some(x => x === 'investigação')) return 'inv';
+  // Fallbacks
+  if (h.includes('via de recebimento') || h.includes('protocolo')) return 'not';
+  return null;
+}
+
+/* ════ PROCESS DROPPED FILE ════ */
+function processExcelFile(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const wb = XLSX.read(e.target.result, { type:'binary', cellDates: true });
+      let totalAddedNot=0, totalSkipNot=0, totalAddedInv=0, totalSkipInv=0;
+      let totalBlockedNot = 0, totalBlockedInv = 0;
+      const sheetsProcessed = [];
+      let totalUpdNot = 0, totalUpdInv = 0;
+
+      wb.SheetNames.forEach(sheetName => {
+        const ws = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval:'' });
+        if (!rows.length) return;
+        const type = detectSheetType(Object.keys(rows[0]));
+        if (type === 'not') {
+          const {added,updated:updNot,skipped,blocked} = mergeNotifications(rows);
+          totalAddedNot += added; totalSkipNot += skipped; totalUpdNot += (updNot||0);
+          totalBlockedNot += (blocked||0);
+          sheetsProcessed.push(`"${sheetName}" (Notificações)`);
+        } else if (type === 'inv') {
+          const {added,updated:updInv,skipped,blocked} = mergeInvestigations(rows);
+          totalAddedInv += added; totalSkipInv += skipped; totalUpdInv += (updInv||0);
+          totalBlockedInv += (blocked||0);
+          sheetsProcessed.push(`"${sheetName}" (Investigações)`);
+        }
+      });
+
+      if (!sheetsProcessed.length) {
+        showImportMsg('Nenhuma aba reconhecida. Verifique se a planilha tem os cabeçalhos do SISBRAVET.', 'error');
+        return;
+      }
+
+      // Pipeline instrumentado — cada passo logado para isolar falhas em produção.
+      const _step = (name, fn) => {
+        try { console.log('[import] →', name); return fn(); }
+        catch(e) { console.error('[import] ✗ falha em', name, e); throw new Error(name + ': ' + e.message); }
+      };
+
+      const purgedNot = _step('purgeBlockedProtocols',
+        () => (typeof purgeBlockedProtocols === 'function') ? purgeBlockedProtocols() : 0);
+      const purgedInv = _step('purgeBlockedInvestigations',
+        () => (typeof purgeBlockedInvestigations === 'function') ? purgeBlockedInvestigations() : 0);
+      _step('saveToStorage', () => saveToStorage());
+      const fr = _step('refreshFilterOptions',
+        () => (typeof refreshFilterOptions === 'function') ? refreshFilterOptions() : {totalAdded:0,added:{}});
+
+      activeNotData = [...notificacoes];
+      activeInvData = [...investigacoes];
+
+      _step('renderNot',         () => renderNot(activeNotData));
+      _step('renderInv',         () => renderInv(activeInvData));
+      _step('updateMap',         () => updateMap());
+      _step('updateAlertFocos',  () => updateAlertFocos(investigacoes));
+      _step('updateKPIs',        () => updateKPIs(notificacoes, investigacoes));
+      _step('updateCharts',      () => updateCharts(notificacoes, investigacoes));
+      const inv2 = _step('computeInvData',  () => computeInvData(investigacoes));
+      _step('updateTimeMetrics', () => updateTimeMetrics(inv2.acaoStats, inv2.reacaoStats));
+      _step('updateStatusBar',   () => updateStatusBar());
+
+      // Descrição amigável dos novos valores adicionados aos filtros
+      const FRIENDLY = {
+        'cfg-especies':'espécie','cfg-tipo':'doença/tipo','cfg-via':'via',
+        'cfg-situacoes':'situação','cfg-classifs':'classificação'
+      };
+      const filterAddedLines = Object.entries(fr.added||{}).map(([k,arr])=>{
+        const friendly = FRIENDLY[k] || k;
+        const labels = arr.map(v => v==='' ? '(vazio)' : v).join(', ');
+        return `🆕 ${friendly}: ${labels}`;
+      });
+
+      const msg = [
+        `✅ Planilha sincronizada: ${sheetsProcessed.join(', ')}`,
+        totalAddedNot > 0  ? `📋 +${totalAddedNot} notificação(ões) nova(s)` : '',
+        totalAddedInv > 0  ? `🔬 +${totalAddedInv} investigação(ões) nova(s)` : '',
+        totalUpdNot   > 0  ? `🔄 ${totalUpdNot} notificação(ões) atualizada(s)` : '',
+        totalUpdInv   > 0  ? `🔄 ${totalUpdInv} investigação(ões) atualizada(s)` : '',
+        (purgedNot + totalBlockedNot) > 0
+          ? `🚫 ${purgedNot + totalBlockedNot} protocolo(s) bloqueado(s): ${[...BLOCKED_PROTOCOLS].join(', ')}`
+          : '',
+        (purgedInv + totalBlockedInv) > 0
+          ? `🚫 ${purgedInv + totalBlockedInv} investigação(ões) bloqueada(s): ${[...BLOCKED_INVESTIGATIONS].join(', ')}`
+          : '',
+        ...filterAddedLines,
+        (totalAddedNot+totalAddedInv+totalUpdNot+totalUpdInv+purgedNot+totalBlockedNot+purgedInv+totalBlockedInv) === 0
+          ? `✔️ Dados já atualizados — ${investigacoes.length} investigações e ${notificacoes.length} notificações verificadas.`
+          : '',
+      ].filter(Boolean).join('\n');
+      showImportMsg(msg, 'success');
+
+      // Toast curto para feedback imediato
+      if (typeof showToast === 'function') {
+        const extras = [];
+        if (fr.totalAdded > 0) extras.push(`🆕 ${fr.totalAdded} valor(es) no filtro`);
+        const totalBlocked = purgedNot + totalBlockedNot + purgedInv + totalBlockedInv;
+        if (totalBlocked > 0) extras.push(`🚫 ${totalBlocked} registro(s) bloqueado(s)`);
+        if (extras.length) showToast(extras.join(' · '));
+      }
+
+    } catch(err) {
+      console.error('Import error:', err);
+      showImportMsg('Erro ao processar arquivo: ' + err.message, 'error');
+    }
+  };
+  reader.readAsBinaryString(file);
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (!file || !file.name.match(/\.xlsx?$/i)) {
+    showImportMsg('Por favor, arraste um arquivo Excel (.xlsx).', 'error');
+    return;
+  }
+  processExcelFile(file);
+}
+
+function handleFileInput(e) {
+  const file = e.target.files[0];
+  if (file) processExcelFile(file);
+  e.target.value = ''; // allow re-selecting same file
+}
+
+function showImportMsg(msg, type) {
+  const el = document.getElementById('importResult');
+  if (!el) return;
+  el.className = `import-result ${type}`;
+  el.style.display = 'block';
+  el.style.whiteSpace = 'pre-line';
+  el.textContent = msg;
+}
+
+function updateStatusBar() {
+  const sn = document.getElementById('statusNot');
+  const si = document.getElementById('statusInv');
+  const sd = document.getElementById('statusDate');
+  if (sn) sn.textContent = notificacoes.length;
+  if (si) si.textContent = investigacoes.length;
+  if (sd) {
+    const ts = localStorage.getItem('sisbravet_updated');
+    sd.textContent = ts ? `atualizado em ${ts}` : 'dados originais';
+  }
+}
+
+function resetOriginalData() {
+  if (!confirm('Isso removerá todos os dados importados e voltará aos dados originais. Confirmar?')) return;
+  localStorage.removeItem(STORAGE_NOT);
+  localStorage.removeItem(STORAGE_INV);
+  localStorage.removeItem('sisbravet_updated');
+  location.reload();
+}
+
+/* ════ RESTORE FROM LOCALSTORAGE (runs immediately) ════ */
+(function restoreFromStorage() {
+  const storedNot = loadFromStorage(STORAGE_NOT);
+  const storedInv = loadFromStorage(STORAGE_INV);
+  if (storedNot && storedNot.length) {
+    notificacoes.length = 0;
+    storedNot.forEach(n => notificacoes.push(n));
+  }
+  if (storedInv && storedInv.length) {
+    investigacoes.length = 0;
+    storedInv.forEach(i => investigacoes.push(i));
+  }
+  // Remove protocolos e investigações bloqueados — silencioso no boot.
+  if (typeof purgeBlockedProtocols === 'function') purgeBlockedProtocols();
+  if (typeof purgeBlockedInvestigations === 'function') purgeBlockedInvestigations();
+  // Sincroniza checkboxes de filtro com os dados carregados — silencioso no boot.
+  if (typeof refreshFilterOptions === 'function') refreshFilterOptions();
+})();
+
+/* ════ SORT STATE ════ */
+let notSort = { col: 'data', dir: 'desc' };
+let invSort = { col: 'dataInicio', dir: 'desc' };
+
+/* ════ ACTIVE DATASETS (respect global filters for search) ════ */
+let activeNotData = notificacoes;
+let activeInvData = investigacoes;
+
+/* ════ COMPUTE ════ */
+function getMonth(s){ if(!s)return ''; const[d,m,y]=s.split('/'); return `${y}-${m}`; }
+
+function computeNotData(data){
+  const MK=['2026-02','2026-03','2026-04','2026-05'], ML=['Fev/26','Mar/26','Abr/26','Mai/26'];
+  const proc=MK.map(m=>data.filter(n=>getMonth(n.data)===m&&n.enquadramento==='Procedente').length);
+  const imp =MK.map(m=>data.filter(n=>getMonth(n.data)===m&&n.enquadramento==='Improcedente').length);
+  /* Canal de notificação — agregação dinâmica.
+     A planilha pode trazer valores novos (Aplicativo de mensagem, Anônimo, Outro sistema, etc.),
+     então não usamos uma whitelist; agregamos o que existe e ordenamos por frequência.
+     Normaliza apenas variantes conhecidas de "App de mensagem". */
+  const VIA_PREFERRED=['Telefone','Internet','Aplicativo de mensagem','E-mail','Pessoalmente','Anônimo','Outro sistema'];
+  const vm={};
+  data.forEach(n=>{
+    let v=(n.via||'').trim();
+    if(!v)return;
+    if(/^app\s+de\s+mensagem/i.test(v)||/^aplicativo/i.test(v))v='Aplicativo de mensagem';
+    vm[v]=(vm[v]||0)+1;
+  });
+  // Ordena: primeiro os canais conhecidos na ordem preferida, depois extras por frequência
+  const known=VIA_PREFERRED.filter(v=>vm[v]>0);
+  const extras=Object.keys(vm).filter(v=>!VIA_PREFERRED.includes(v)).sort((a,b)=>vm[b]-vm[a]);
+  const vF=[...known,...extras];
+  const em={};
+  data.forEach(n=>{ if(n.especie) em[n.especie]=(em[n.especie]||0)+1; });
+  const eE=Object.entries(em).sort((a,b)=>b[1]-a[1]);
+  const sm={};
+  data.filter(n=>n.enquadramento==='Procedente').forEach(n=>{
+    const s=n.sindrome||n.doenca; if(s) sm[s]=(sm[s]||0)+1;
+  });
+  const sE=Object.entries(sm).sort((a,b)=>b[1]-a[1]);
+  return { ML, proc, imp,
+    viaLabels:vF, viaCounts:vF.map(v=>vm[v]),
+    especieLabels:eE.map(([k])=>k), especieCounts:eE.map(([,v])=>v),
+    susLabels:sE.map(([k])=>k), susCounts:sE.map(([,v])=>v) };
+}
+
+function computeInvData(data){
+  const SO=['Encerrada','Em edição','Em evolução','Registrada','Criada'];
+  const sitM={};
+  data.forEach(i=>{ if(i.situacao) sitM[i.situacao]=(sitM[i.situacao]||0)+1; });
+  const sL=SO.filter(s=>sitM[s]>0);
+  const CO=['Caso Provável','Suspeita Descartada','Foco',''];
+  const cM={};
+  data.forEach(i=>{ cM[i.classif||'']=(cM[i.classif||'']||0)+1; });
+  const cE=CO.filter(c=>cM[c]>0).map(c=>[c,cM[c]]);
+  const tM={};
+  data.forEach(i=>{ if(i.inv) tM[i.inv]=(tM[i.inv]||0)+1; });
+  const tE=Object.entries(tM).sort((a,b)=>b[1]-a[1]);
+  const iM={};
+  data.forEach(i=>{ if(i.especie) iM[i.especie]=(iM[i.especie]||0)+1; });
+  const iE=Object.entries(iM).sort((a,b)=>b[1]-a[1]);
+  const aV=data.map(i=>i.acao).filter(v=>v!=null);
+  const rV=data.map(i=>i.reacao).filter(v=>v!=null);
+  const AB=[[0,1,'< 1 dia'],[1,3,'1–3 dias'],[3,7,'3–7 dias'],[7,14,'7–14 dias'],[14,999,'> 14 dias']];
+  const RB=[[0,6,'< 6 horas'],[6,12,'6–12 horas'],[12,24,'12–24 horas'],[24,999,'> 24 horas']];
+  function stats(arr){
+    if(!arr.length)return{mean:null,median:null,min:null,max:null,n:0,sd:null};
+    const s=[...arr].sort((a,b)=>a-b),n=s.length;
+    const mean=arr.reduce((a,b)=>a+b,0)/n;
+    const median=n%2===0?(s[n/2-1]+s[n/2])/2:s[Math.floor(n/2)];
+    const sd=Math.sqrt(arr.reduce((acc,v)=>acc+(v-mean)**2,0)/n);
+    return{mean:+mean.toFixed(1),median:+median.toFixed(1),min:+s[0].toFixed(1),max:+s[n-1].toFixed(1),n,sd:+sd.toFixed(1)};
+  }
+  return{
+    sitLabels:sL, sitCounts:sL.map(s=>sitM[s]), sitColors:sL.map(s=>SIT_COLORS[s]||'#9CA3AF'),
+    classifLabels:cE.map(([k])=>k||'Não classificado'), classifCounts:cE.map(([,v])=>v), classifColors:cE.map(([k])=>CLASSIF_COLORS[k]||'#9CA3AF'),
+    tipoLabels:tE.map(([k])=>k), tipoCounts:tE.map(([,v])=>v), tipoColors:tE.map(([k])=>INV_TIPO_COLORS[k]||'#6B7280'),
+    invEspLabels:iE.map(([k])=>k), invEspCounts:iE.map(([,v])=>v), invEspColors:iE.map(([k])=>INV_ESP_COLORS[k]||'#6B7280'),
+    acaoCounts:AB.map(([lo,hi])=>aV.filter(v=>v>=lo&&v<hi).length),
+    reacaoCounts:RB.map(([lo,hi])=>rV.filter(v=>v>=lo&&v<hi).length),
+    acaoStats:stats(aV), reacaoStats:stats(rV)
+  };
+}
+
+
+/* ════ % TOOLTIP HELPER ════ */
+function pctLabel(ctx){
+  const ds = ctx.chart.data.datasets[ctx.datasetIndex];
+  const total = ds.data.reduce((a,b)=>+(a||0)+(+b||0),0);
+  const pct = total>0 ? ((+ctx.raw/total)*100).toFixed(1) : '0.0';
+  return ` ${ctx.raw} (${pct}%)`;
+}
+
+/* ════ CHARTS ════ */
+const charts={};
+const GRID={color:'rgba(0,0,0,.05)',drawBorder:false};
+function yW(w){return{afterFit(s){s.width=w;}};}
+
+function initCharts(){
+  Chart.defaults.font.family="'Sora',system-ui,sans-serif";
+  Chart.defaults.font.size=11;
+  Chart.defaults.color='#5A7A65';
+  Chart.defaults.plugins.legend.display=false;
+  const nd=computeNotData(notificacoes), id=computeInvData(investigacoes);
+
+  /* Monthly grouped bar */
+  charts.mes=new Chart(document.getElementById('chartMes'),{type:'bar',data:{labels:nd.ML,datasets:[
+    {label:'Procedente',data:nd.proc,backgroundColor:'#2E7D52',borderRadius:6,borderSkipped:false},
+    {label:'Improcedente',data:nd.imp,backgroundColor:'#DC2626',borderRadius:6,borderSkipped:false}
+  ]},options:{responsive:true,plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:10,boxHeight:10,padding:12}},tooltip:{cornerRadius:8,callbacks:{label(ctx){
+    const mo=ctx.dataIndex;
+    const total=(nd.proc[mo]||0)+(nd.imp[mo]||0);
+    const pct=total>0?((ctx.raw/total)*100).toFixed(1):'0.0';
+    return ` ${ctx.dataset.label}: ${ctx.raw} (${pct}%)`;
+  }}}},scales:{x:{grid:{display:false},border:{display:false}},y:{grid:GRID,border:{display:false},ticks:{stepSize:2}}}}});
+
+  /* Funnel (centered horizontal bars) — agora calcula tudo a partir dos dados reais.
+     Antes era hardcoded como [25,17,5], o que deixava o funil errado quando os dados
+     mudavam (ex.: ao exportar o HTML com dataset diferente do default). */
+  const FL=['Notificações','Procedentes','Casos Confirmados'], FC=['#1A5C34','#2E7D52','#DC2626'];
+  const _fvNot  = notificacoes.length;
+  const _fvProc = notificacoes.filter(n=>n.enquadramento==='Procedente').length;
+  const _fvConf = investigacoes.filter(i=>i.confirmada).length;
+  const FV=[_fvNot,_fvProc,_fvConf];
+  const FMAX=Math.max(1,_fvNot); // evita divisão por zero
+  const offsets=FV.map(v=>(FMAX-v)/2);
+  charts.funil=new Chart(document.getElementById('chartFunil'),{type:'bar',
+    data:{labels:FL,datasets:[
+      {data:offsets,backgroundColor:'transparent',stack:'f',borderSkipped:false},
+      {data:FV,backgroundColor:FC,stack:'f',borderRadius:5,borderSkipped:false}
+    ]},
+    options:{indexAxis:'y',responsive:true,
+      plugins:{legend:{display:false},tooltip:{callbacks:{
+        filter:item=>item.datasetIndex===1,
+        label(ctx){const pct=((ctx.raw/FMAX)*100).toFixed(1);return ` ${ctx.raw} (${pct}% do total)`;}
+      }}},
+      scales:{
+        x:{display:false,stacked:true,max:FMAX},
+        /* yW(130) reserva 130px de largura para os labels do eixo Y. Sem isso, o card
+           do funil (que fica em coluna estreita 1fr de uma row 1.5fr/1fr/1fr) faz o
+           Chart.js calcular largura mínima automática que corta "Casos Confirmados"
+           no começo (fica "sos Confirmados"). */
+        y:{...yW(130),stacked:true,grid:{display:false},border:{display:false},ticks:{font:{size:11},color:'#1C3A27'}}
+      }
+    }
+  });
+
+  /* Donut — canal de notificação. Cores cíclicas (módulo) caso a planilha traga mais
+     vias do que existem cores na paleta padrão. */
+  charts.via=new Chart(document.getElementById('chartVia'),{type:'doughnut',
+    data:{labels:nd.viaLabels,datasets:[{data:nd.viaCounts,backgroundColor:nd.viaLabels.map((_,i)=>VIA_COLORS[i%VIA_COLORS.length]),borderWidth:2,borderColor:'#fff',hoverOffset:4}]},
+    options:{responsive:true,cutout:'60%',
+      plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:9,boxHeight:9,padding:8,font:{size:10}}},
+        tooltip:{cornerRadius:8,callbacks:{label(ctx){
+          const total=ctx.chart.data.datasets[0].data.reduce((a,b)=>a+b,0);
+          const pct=((ctx.raw/total)*100).toFixed(1);
+          return ` ${ctx.label}: ${ctx.raw} (${pct}%)`;
+        }}}}}
+  });
+
+  /* Perfil do Notificante — fica na aba notificações, mas o dado vem de investigações.
+     Barra horizontal porque os rótulos podem ser longos (até "Lab. / Ensino / Pesquisa"). */
+  const _pd = computePerfilData(investigacoes);
+  charts.perfilNot=new Chart(document.getElementById('chartPerfilNot'),{type:'bar',
+    data:{labels:_pd.labels,datasets:[{data:_pd.counts,backgroundColor:BAR_COLOR_MAIN,borderRadius:5,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,
+      plugins:{tooltip:{cornerRadius:8,callbacks:{label(ctx){
+        const total=ctx.chart.data.datasets[0].data.reduce((a,b)=>a+b,0);
+        const pct=total>0?((ctx.raw/total)*100).toFixed(1):'0.0';
+        return ` ${ctx.raw} (${pct}%)`;
+      }}}},
+      scales:{
+        x:{grid:GRID,border:{display:false},ticks:{stepSize:1}},
+        y:{...yW(200),grid:{display:false},border:{display:false},ticks:{font:{size:10.5},autoSkip:false}}
+      }
+    }
+  });
+
+  /* Species horizontal bar */
+  charts.especie=new Chart(document.getElementById('chartEspecie'),{type:'bar',data:{labels:nd.especieLabels,datasets:[{data:nd.especieCounts,backgroundColor:BAR_COLOR_MAIN,borderRadius:5,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,plugins:{tooltip:{cornerRadius:8,callbacks:{label(ctx){const total=nd.especieCounts.reduce((a,b)=>a+b,0);const pct=((ctx.raw/total)*100).toFixed(1);return ` ${ctx.raw} (${pct}%)`;}}}},scales:{x:{grid:GRID,border:{display:false},ticks:{stepSize:1}},y:{...yW(170),grid:{display:false},border:{display:false},ticks:{callback:function(val,i){const lbl=this.getLabelForValue(i);const e=ESPECIE_EMOJI[lbl]||'';return e?e+' '+lbl:lbl;}}}}}});
+
+  /* Suspicions horizontal bar */
+  charts.doenca=new Chart(document.getElementById('chartDoenca'),{type:'bar',data:{labels:nd.susLabels,datasets:[{data:nd.susCounts,backgroundColor:BAR_COLOR_MAIN,borderRadius:5,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,plugins:{tooltip:{cornerRadius:8,callbacks:{label(ctx){const total=nd.susCounts.reduce((a,b)=>a+b,0);const pct=((ctx.raw/total)*100).toFixed(1);return ` ${ctx.raw} (${pct}%)`;}}}},scales:{x:{grid:GRID,border:{display:false},ticks:{stepSize:1}},y:{...yW(230),grid:{display:false},border:{display:false},ticks:{font:{size:10.5},autoSkip:false,callback:function(val,i){const SHORTEN={'Brucelose (Brucella abortus)':'Brucelose','Antraz / Carbúnculo hemático':'Antraz','Antraz/Carbúnculo hemático':'Antraz','Mortalidade sem causa definida':'Mort. sem causa','Anemia Infecciosa Equina':'Anemia Inf. Equina','Síndrome Respiratória e Nervosa das Aves':'Sínd. Resp. e Nerv. Aves'};const lbl=this.getLabelForValue(i);return SHORTEN[lbl]||lbl;}}}}}});
+
+  /* Inv situação */
+  charts.invSituacao=new Chart(document.getElementById('chartInvSituacao'),{type:'bar',data:{labels:id.sitLabels,datasets:[{data:id.sitCounts,backgroundColor:id.sitColors,borderRadius:6,borderSkipped:false}]},options:{responsive:true,plugins:{tooltip:{cornerRadius:8,callbacks:{label:pctLabel}}},scales:{x:{grid:{display:false},border:{display:false}},y:{grid:GRID,border:{display:false},ticks:{stepSize:5}}}}});
+
+  /* Inv classif */
+  charts.invClassif=new Chart(document.getElementById('chartInvClassif'),{type:'bar',data:{labels:id.classifLabels,datasets:[{data:id.classifCounts,backgroundColor:id.classifColors,borderRadius:6,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,plugins:{tooltip:{cornerRadius:8,callbacks:{label:pctLabel}}},scales:{x:{grid:GRID,border:{display:false},ticks:{stepSize:2}},y:{...yW(160),grid:{display:false},border:{display:false}}}}});
+
+  /* Inv tipo */
+  charts.invTipo=new Chart(document.getElementById('chartInvTipo'),{type:'bar',data:{labels:id.tipoLabels,datasets:[{data:id.tipoCounts,backgroundColor:BAR_COLOR_MAIN,borderRadius:5,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,plugins:{tooltip:{cornerRadius:8,callbacks:{label:pctLabel}}},scales:{x:{grid:GRID,border:{display:false},ticks:{stepSize:1}},y:{...yW(220),grid:{display:false},border:{display:false},ticks:{font:{size:10},autoSkip:false,callback:function(val,i){const SHORTEN={'Brucelose (Brucella abortus)':'Brucelose','Antraz / Carbúnculo hemático':'Antraz','Antraz/Carbúnculo hemático':'Antraz','Anemia Infecciosa Equina':'Anemia Inf. Equina','Anemia infecciosa equina':'Anemia Inf. Equina','Síndrome Respiratória e Nervosa das Aves':'Sínd. Resp. e Nerv. Aves','Síndrome Hemorrágica dos Suínos':'Sínd. Hem. Suínos','Mortalidade sem causa definida':'Mort. sem causa'};const lbl=this.getLabelForValue(i);return SHORTEN[lbl]||lbl;}}}}}});
+
+  /* Inv especie */
+  charts.invEspecie=new Chart(document.getElementById('chartInvEspecie'),{type:'bar',data:{labels:id.invEspLabels,datasets:[{data:id.invEspCounts,backgroundColor:BAR_COLOR_MAIN,borderRadius:5,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,plugins:{tooltip:{cornerRadius:8,callbacks:{label:pctLabel}}},scales:{x:{grid:GRID,border:{display:false},ticks:{stepSize:1}},y:{...yW(100),grid:{display:false},border:{display:false},ticks:{callback:function(val,i){const lbl=this.getLabelForValue(i);const e=ESPECIE_EMOJI[lbl]||'';return e?e+' '+lbl:lbl;}}}}}});
+
+  // Gráfico de RAs
+  const raD = computeRAData(investigacoes);
+  charts.ra = new Chart(document.getElementById('chartRA'), {
+    type: 'bar',
+    data: {
+      labels: raD.labels,
+      datasets: [{ data: raD.counts, backgroundColor: BAR_COLOR_MAIN, borderRadius: 5, borderSkipped: false }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true,
+      plugins: { legend: { display: false }, tooltip: { cornerRadius: 8, callbacks: { label: pctLabel } } },
+      scales: {
+        x: { grid: GRID, border: { display: false }, ticks: { stepSize: 1 } },
+        y: { ...yW(130), grid: { display: false }, border: { display: false } }
+      }
+    }
+  });
+  // KPI inicial
+  document.getElementById('kpi-ra-top').textContent   = raD.top[0];
+  document.getElementById('kpi-ra-top-count').textContent = raD.top[1] + ' investigação' + (raD.top[1]!==1?'ões':'');
+  document.getElementById('kpi-ra-total').textContent = raD.total;
+
+
+
+  /* Distribuição Tempo de Ação */
+  charts.acao=new Chart(document.getElementById('chartAcao'),{type:'bar',
+    data:{labels:['< 1 dia','1–3 dias','3–7 dias','7–14 dias','> 14 dias'],datasets:[{data:id.acaoCounts,backgroundColor:ACAO_COLORS,borderRadius:6,borderSkipped:false}]},
+    options:{responsive:true,plugins:{tooltip:{cornerRadius:8,callbacks:{label:ctx=>{const t=id.acaoCounts.reduce((a,b)=>a+b,0);const p=t>0?((ctx.raw/t)*100).toFixed(1):'0';return ` ${ctx.raw} (${p}%)`;},title:ctx=>`Ação: ${ctx[0].label}`}}},scales:{x:{grid:{display:false},border:{display:false}},y:{grid:GRID,border:{display:false},ticks:{stepSize:1}}}}
+  });
+
+  /* Distribuição Tempo de Reação */
+  charts.reacao=new Chart(document.getElementById('chartReacao'),{type:'bar',
+    data:{labels:['< 6 horas','6–12 horas','12–24 horas','> 24 horas'],datasets:[{data:id.reacaoCounts,backgroundColor:REACAO_COLORS,borderRadius:6,borderSkipped:false}]},
+    options:{responsive:true,plugins:{tooltip:{cornerRadius:8,callbacks:{label:ctx=>{const t=id.reacaoCounts.reduce((a,b)=>a+b,0);const p=t>0?((ctx.raw/t)*100).toFixed(1):'0';return ` ${ctx.raw} (${p}%)`;},title:ctx=>`Reação: ${ctx[0].label}`}}},scales:{x:{grid:{display:false},border:{display:false}},y:{grid:GRID,border:{display:false},ticks:{stepSize:1}}}}
+  });
+}
+
+
+/* ════ UPDATE CHARTS ════ */
+function uc(chart,newLabels,newData,newColors){
+  if(!chart)return;
+  if(newLabels!==null)chart.data.labels=newLabels;
+  chart.data.datasets[0].data=newData;
+  if(newColors)chart.data.datasets[0].backgroundColor=newColors;
+  chart.update('none');
+}
+
+function updateCharts(fN,fI){
+  if(!charts.mes)return;
+  const nd=computeNotData(fN), id=computeInvData(fI);
+
+  charts.mes.data.datasets[0].data=nd.proc;
+  charts.mes.data.datasets[1].data=nd.imp;
+  charts.mes.update('none');
+
+  uc(charts.via,    nd.viaLabels, nd.viaCounts, nd.viaLabels.map((_,i)=>VIA_COLORS[i%VIA_COLORS.length]));
+  // Cor única — gráficos com BAR_COLOR_MAIN não usam mais map de cores por categoria
+  uc(charts.especie,nd.especieLabels,nd.especieCounts,BAR_COLOR_MAIN);
+  uc(charts.doenca, nd.susLabels, nd.susCounts, BAR_COLOR_MAIN);
+
+  uc(charts.invSituacao,id.sitLabels,    id.sitCounts,    id.sitColors);
+  uc(charts.invClassif, id.classifLabels,id.classifCounts,id.classifColors);
+  uc(charts.invTipo,    id.tipoLabels,   id.tipoCounts,   BAR_COLOR_MAIN);
+  uc(charts.invEspecie, id.invEspLabels, id.invEspCounts, BAR_COLOR_MAIN);
+
+  // Atualiza RA
+  if (charts.ra) {
+    const raD = computeRAData(fI);
+    uc(charts.ra, raD.labels, raD.counts, BAR_COLOR_MAIN);
+    document.getElementById('kpi-ra-top').textContent        = raD.top[0];
+    document.getElementById('kpi-ra-top-count').textContent  = raD.top[1] + ' investigação' + (raD.top[1]!==1?'ões':'');
+    document.getElementById('kpi-ra-total').textContent      = raD.total;
+  }
+
+
+  /* Funil — atualiza com dados filtrados.
+     IMPORTANTE: precisamos atualizar também options.scales.x.max — caso contrário a
+     escala fica presa em FMAX=25 (valor antigo de initCharts), o que faz as barras
+     ficarem cortadas ou descentralizadas quando o total muda (ex.: ao exportar o HTML
+     com dataset diferente, ou ao filtrar para um subconjunto). */
+  if(charts.funil){
+    const fvNot=fN.length, fvProc=fN.filter(n=>n.enquadramento==='Procedente').length, fvConf=fI.filter(i=>i.confirmada).length;
+    const FMAX=Math.max(1, fvNot);
+    const FV=[fvNot,fvProc,fvConf];
+    charts.funil.data.datasets[0].data=FV.map(v=>(FMAX-v)/2);
+    charts.funil.data.datasets[1].data=FV;
+    charts.funil.options.scales.x.max=FMAX;
+    charts.funil.update('none');
+  }
+
+  /* Perfil do Notificante — re-renderiza com base nas investigações filtradas */
+  if(charts.perfilNot){
+    const pd=computePerfilData(fI);
+    uc(charts.perfilNot, pd.labels, pd.counts, BAR_COLOR_MAIN);
+  }
+
+  /* Distribuição Tempo de Ação */
+  if(charts.acao){charts.acao.data.datasets[0].data=id.acaoCounts;charts.acao.update('none');}
+
+  /* Distribuição Tempo de Reação */
+  if(charts.reacao){charts.reacao.data.datasets[0].data=id.reacaoCounts;charts.reacao.update('none');}
+
+  updateTimeMetrics(id.acaoStats,id.reacaoStats);
+}
+
+/* ════ UPDATE TIME METRICS ════ */
+function updateTimeMetrics(a,r){
+  const fmt=(v,u)=>v===null?'—':v+u;
+  const set=(id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val;};
+  // Ação
+  set('tm-acao-mean',   fmt(a.mean,''));
+  set('tm-acao-median', fmt(a.median,''));
+  set('tm-acao-min',    a.min!=null&&a.min<1?Math.round(a.min*24)+'h':fmt(a.min,''));
+  set('tm-acao-max',    fmt(a.max,''));
+  set('tm-acao-sd',     fmt(a.sd,''));
+  const acaoNote = a.n>0&&a.mean!=null
+    ? `💡 A mediana (${a.median} dias) é o indicador mais representativo pois a média (${a.mean} dias) é puxada pelo caso extremo de ${a.max} dias. `
+    + `O desvio padrão de ${a.sd} dias mede a dispersão em torno da média: `
+    + (a.sd>a.median ? `valor alto em relação à mediana, confirmando forte assimetria — a maioria notifica rápido, mas alguns casos demoram muito mais.` : `valor próximo à mediana, indicando distribuição relativamente homogênea.`)
+    + ` N=${a.n} investigações com data de suspeita preenchida.`
+    : '💡 Nenhuma investigação com data de suspeita preenchida no conjunto filtrado.';
+  set('tm-acao-note', acaoNote);
+  // Reação
+  set('tm-reacao-mean',   fmt(r.mean,''));
+  set('tm-reacao-median', fmt(r.median,''));
+  set('tm-reacao-min',    fmt(r.min,''));
+  set('tm-reacao-max',    fmt(r.max,''));
+  set('tm-reacao-sd',     fmt(r.sd,''));
+  const reacaoNote = r.n>0&&r.mean!=null
+    ? `💡 A mediana (${r.median}h) é o indicador mais representativo pois a média (${r.mean}h) é influenciada por casos extremos (máx: ${r.max}h). `
+    + `O desvio padrão de ${r.sd}h indica `
+    + (r.sd>r.median ? `alta variabilidade: os tempos de resposta variam entre casos — algumas investigações são abertas em poucas horas, outras demoram mais de um dia, possivelmente associado a notificações recebidas fora do horário comercial.` : `baixa variabilidade: o SVO responde de forma consistente independente do horário da notificação.`)
+    + ` N=${r.n} investigações com horário de início preenchido.`
+    : '💡 Nenhuma investigação com horário de início preenchido no conjunto filtrado.';
+  set('tm-reacao-note', reacaoNote);
+}
+
+/* ════ UPDATE KPIs ════ */
+
+function updateAlertFocos(fI) {
+  // Usa o mapa global ESPECIE_EMOJI para consistência com os gráficos
+  const ESPECIE_ICON = ESPECIE_EMOJI;
+  const focos = fI.filter(i => i.classif === 'Foco' && i.situacao !== 'Encerrada');
+  const el = document.getElementById('alertFocosTagsInv');
+  const banner = document.getElementById('alertFocos');
+  if (!el) return;
+  if (!focos.length) {
+    if (banner) banner.style.display = 'none';
+    return;
+  }
+  if (banner) banner.style.display = '';
+  el.innerHTML = focos.map(i => {
+    const icon = ESPECIE_ICON[i.especie] || '🦠';
+    return `<span class="alert-tag">${icon} ${i.confirmada||i.inv} · ${i.estab} · ${i.situacao}</span>`;
+  }).join('');
+}
+
+/* Quebra das doenças confirmadas em string compacta (ex.: '2x AIE · 1x Tuberculose').
+   Usado tanto no boot quanto no updateKPIs para refletir o conjunto atual. */
+function confirmadasBreakdown(invList) {
+  const SHORT = {
+    'Anemia Infecciosa Equina':'AIE',
+    'Anemia infecciosa equina':'AIE',
+    'Brucelose (Brucella abortus)':'Brucelose',
+    'Antraz/Carbúnculo hemático':'Antraz',
+    'Antraz / Carbúnculo hemático':'Antraz',
+    'Síndrome Respiratória e Nervosa das Aves':'Sínd. Resp. Aves',
+    'Síndrome Hemorrágica dos Suínos':'Sínd. Hem. Suínos'
+  };
+  const counts = {};
+  invList.forEach(i => { if (i.confirmada) counts[i.confirmada] = (counts[i.confirmada]||0) + 1; });
+  const sorted = Object.entries(counts).sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]));
+  if (!sorted.length) return 'Nenhuma confirmada no conjunto';
+  return sorted.map(([d,n]) => (n>1?n+'x ':'') + (SHORT[d]||d)).join(' · ');
+}
+
+function updateKPIs(fN,fI){
+  const total=fN.length,proc=fN.filter(n=>n.enquadramento==='Procedente').length,imp=fN.filter(n=>n.enquadramento==='Improcedente').length;
+  const sus=new Set(fN.filter(n=>n.enquadramento==='Procedente').map(n=>n.sindrome||n.doenca).filter(Boolean)).size;
+  const esp=new Set(fN.map(n=>n.especie).filter(Boolean)).size;
+  document.getElementById('kpi-total').textContent=total;
+  document.getElementById('kpi-proc').textContent=proc;
+  document.getElementById('kpi-imp').textContent=imp;
+  document.getElementById('kpi-sus').textContent=sus;
+  document.getElementById('kpi-especies').textContent=esp;
+  document.getElementById('badge-proc').textContent=total?((proc/total)*100).toFixed(1)+'%':'—';
+  document.getElementById('badge-imp').textContent =total?((imp/total)*100).toFixed(1)+'%':'—';
+  const enc=fI.filter(i=>i.situacao==='Encerrada').length,and=fI.filter(i=>i.situacao!=='Encerrada').length,conf=fI.filter(i=>i.confirmada).length;
+  document.getElementById('kpi-inv-total').textContent=fI.length;
+  document.getElementById('kpi-inv-enc').textContent=enc;
+  document.getElementById('kpi-inv-and').textContent=and;
+  document.getElementById('kpi-inv-conf').textContent=conf;
+  const cbEl=document.getElementById('kpi-inv-conf-breakdown');
+  if (cbEl) cbEl.textContent = confirmadasBreakdown(fI);
+  document.getElementById('badge-enc').textContent=fI.length?((enc/fI.length)*100).toFixed(1)+'%':'—';
+  document.getElementById('badge-and').textContent=fI.length?((and/fI.length)*100).toFixed(1)+'%':'—';
+}
+
+/* ════ KPI ANIMATION ════ */
+function animateCount(id,target,delay){
+  setTimeout(()=>{
+    const el=document.getElementById(id);if(!el)return;
+    const dur=900,t0=performance.now();
+    (function tick(now){const p=Math.min((now-t0)/dur,1);el.textContent=Math.round((1-Math.pow(1-p,3))*target);if(p<1)requestAnimationFrame(tick);})(performance.now());
+  },delay);
+}
+
+/* ════ TABLE SORT ════ */
+function parseDateStr(s){if(!s)return null;const[d,m,y]=s.split('/');return new Date(+y,+m-1,+d);}
+function parseDateInput(s){if(!s)return null;const[y,m,d]=s.split('-');return new Date(+y,+m-1,+d);}
+
+function applySortNot(data){
+  const{col,dir}=notSort;
+  return[...data].sort((a,b)=>{
+    let av=a[col],bv=b[col];
+    if(col==='data'){
+      av=parseDateStr(av)||new Date(0);
+      bv=parseDateStr(bv)||new Date(0);
+    } else {
+      if(av==null)av=''; if(bv==null)bv='';
+    }
+    if(av<bv)return dir==='asc'?-1:1;
+    if(av>bv)return dir==='asc'?1:-1;
+    return 0;
+  });
+}
+function applySortInv(data){
+  const{col,dir}=invSort;
+  return[...data].sort((a,b)=>{
+    let av=a[col],bv=b[col];
+    if(col==='dataInicio'){
+      av=parseDateStr(av)||new Date(0);
+      bv=parseDateStr(bv)||new Date(0);
+    } else if(col==='acao'||col==='reacao'){
+      av=av??-Infinity; bv=bv??-Infinity;
+    } else {
+      if(av==null)av=''; if(bv==null)bv='';
+    }
+    if(av<bv)return dir==='asc'?-1:1;
+    if(av>bv)return dir==='asc'?1:-1;
+    return 0;
+  });
+}
+
+function updateSortUI(prefix,sortState){
+  document.querySelectorAll(`.th-sort[data-col]`).forEach(th=>{
+    // Only update th elements inside the relevant table
+    const inNot=th.closest('#table-not');
+    const inInv=th.closest('#table-inv');
+    if(prefix==='not'&&!inNot)return;
+    if(prefix==='inv'&&!inInv)return;
+    const si=th.querySelector('.si');
+    if(!si)return;
+    si.textContent=th.dataset.col===sortState.col?(sortState.dir==='asc'?'▲':'▼'):'↕';
+  });
+}
+
+function sortNot(col){
+  notSort=notSort.col===col?{col,dir:notSort.dir==='asc'?'desc':'asc'}:{col,dir:'desc'};
+  renderNot(activeNotData);
+}
+function sortInv(col){
+  invSort=invSort.col===col?{col,dir:invSort.dir==='asc'?'desc':'asc'}:{col,dir:'desc'};
+  renderInv(activeInvData);
+}
+
+/* ════ TABLE RENDER ════ */
+function suspeitaChip(n){
+  // Duas cores por categoria semântica:
+  //   Síndrome (qualquer)  → azul-céu (observação, conjunto de sinais)
+  //   Doença (qualquer)    → âmbar (diagnóstico específico)
+  //   Nenhum dos dois      → cinza com dash
+  if(!n.doenca&&!n.sindrome) return `<span class="chip empty">—</span>`;
+  if(n.sindrome)             return `<span class="chip sindrome">${n.sindrome}</span>`;
+  return `<span class="chip doenca">${n.doenca}</span>`;
+}
+
+function renderNot(data){
+  const sorted=applySortNot(data);
+  document.getElementById('tableBodyNot').innerHTML=sorted.map(n=>{
+    const gi=notificacoes.indexOf(n);
+    // Procedentes com ocorrência viram clicáveis: levam até a investigação correspondente
+    const canNav = n.enquadramento==='Procedente' && n.ocorrencia;
+    const rowAttrs = canNav
+      ? `onclick="goToInvestigation('${n.ocorrencia}')" style="cursor:pointer" title="Clique para ver a investigação ${n.ocorrencia}"`
+      : '';
+    const ocorrCell = n.ocorrencia
+      ? (canNav ? `<span style="color:var(--green-mid);font-weight:600">🔗 ${n.ocorrencia}</span>` : n.ocorrencia)
+      : '—';
+    return`<tr ${rowAttrs} onmouseenter="showTT(event,${gi})" onmouseleave="hideTT()" onmousemove="moveTT(event)">
+      <td>${n.proto}</td><td>${n.data}</td><td>${n.via}</td>
+      <td style="max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${n.estab}">${n.estab}</td>
+      <td><strong>${n.especie}</strong></td><td>${suspeitaChip(n)}</td>
+      <td><span class="chip ${n.enquadramento==='Procedente'?'procedente':'improcedente'}">${n.enquadramento}</span></td>
+      <td style="font-family:monospace;font-size:11px;color:var(--txt-muted)">${ocorrCell}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('tableCountNot').textContent=`Exibindo ${data.length} de ${activeNotData.length} registro(s)`;
+  updateSortUI('not',notSort);
+}
+
+/* Navega para a aba de Investigações e destaca a linha correspondente a um número
+   de investigação (acionada por clique em uma notificação procedente).
+
+   Estratégia robusta:
+   1. Busca a investigação no array `investigacoes` (fonte de dados) PRIMEIRO. Se não
+      existe, avisa e não troca de aba — evita confundir o usuário.
+   2. Se a investigação existe mas está fora dos filtros globais ativos (não em
+      `activeInvData`), re-renderiza temporariamente com o conjunto completo e avisa.
+   3. Limpa a busca local da aba investigações.
+   4. Faz scroll + destaque na linha encontrada.
+   5. Toast mostra tipo + espécie da investigação encontrada — assim o usuário
+      consegue confirmar visualmente que chegou ao lugar certo. */
+function goToInvestigation(invNum){
+  if (!invNum) return;
+  const target = String(invNum).trim();
+  // 1) Existe na fonte de dados?
+  const inv = investigacoes.find(i => String(i.num).trim() === target);
+  if (!inv) {
+    if (typeof showToast === 'function')
+      showToast(`⚠ Investigação ${target} não existe no dataset (pode estar bloqueada ou ausente)`, 'amber');
+    return;
+  }
+  // 2) Troca de aba
+  activatePanel('panel-inv');
+  // 3) Limpa busca local
+  const searchInv = document.getElementById('searchInv');
+  if (searchInv) searchInv.value = '';
+  // 4) Garante que a investigação alvo está no que está renderizado.
+  //    Se filtros globais a removeram, re-renderiza com `investigacoes` completo.
+  const inActive = activeInvData.some(i => String(i.num).trim() === target);
+  if (!inActive) {
+    renderInv(investigacoes);
+    if (typeof showToast === 'function')
+      showToast(`🔗 ${target} estava fora dos filtros — mostrando o conjunto completo`, 'amber');
+  } else {
+    renderInv(activeInvData);
+  }
+  // 5) Localiza a linha e destaca
+  setTimeout(()=>{
+    const rows = document.querySelectorAll('#tableBodyInv tr');
+    for (const row of rows) {
+      const cell0 = row.querySelector('td');
+      if (cell0 && cell0.textContent.trim() === target) {
+        row.scrollIntoView({behavior:'smooth', block:'center'});
+        const original = row.style.background;
+        row.style.transition = 'background 0.4s';
+        row.style.background = 'var(--amber-pale)';
+        setTimeout(()=>{ row.style.background = original; }, 2200);
+        // Confirmação visual: mostra tipo + espécie para o usuário validar
+        const tipo = inv.inv || 'sem tipo';
+        const esp  = inv.especie || '—';
+        if (typeof showToast === 'function')
+          showToast(`🔗 ${target} · ${tipo} · ${esp}`);
+        return;
+      }
+    }
+    if (typeof showToast === 'function')
+      showToast(`⚠ Investigação ${target} não pôde ser exibida na tabela`, 'coral');
+  }, 250);
+}
+
+function filterNot(){
+  const q=document.getElementById('searchNot').value.toLowerCase();
+  renderNot(activeNotData.filter(n=>[n.proto,n.especie,n.doenca,n.sindrome,n.enquadramento,n.via,n.estab].some(v=>v.toLowerCase().includes(q))));
+}
+
+function acaoCell(v){
+  if(v==null)return`<span style="color:var(--txt-faint);font-size:11px">—</span>`;
+  const val=v<1?`${Math.round(v*24)}h`:`${v.toFixed(1)}d`;
+  const color=v<=3?'var(--green-mid)':v<=7?'var(--amber)':'var(--coral)';
+  return`<span style="font-weight:600;font-size:12px;color:${color}">${val}</span>`;
+}
+function reacaoCell(v){
+  if(v==null)return`<span style="color:var(--txt-faint);font-size:11px">—</span>`;
+  const color=v<=6?'var(--green-mid)':v<=24?'var(--amber)':'var(--coral)';
+  return`<span style="font-weight:600;font-size:12px;color:${color}">${v.toFixed(1)}h</span>`;
+}
+function situacaoChip(s){
+  const m={'Encerrada':'encerrada','Em evolução':'em-evolucao','Em edição':'em-edicao','Registrada':'registrada','Criada':'criada'};
+  return`<span class="chip ${m[s]||'em-edicao'}">${s||'—'}</span>`;
+}
+function classifChip(c){
+  if(!c)return`<span class="chip empty">—</span>`;
+  if(c==='Foco')return`<span class="chip foco">${c}</span>`;
+  if(c==='Caso Provável')return`<span class="chip provavel">${c}</span>`;
+  if(c==='Suspeita Descartada')return`<span class="chip descartada">${c}</span>`;
+  return`<span class="chip empty">${c}</span>`;
+}
+
+/* Investigação é "vigilância ativa" quando não tem protocolo associado.
+   Faz lookup reverso na notificação para suportar dados antigos sem inv.proto. */
+function isVigilanciaAtiva(inv){
+  if (!inv) return false;
+  if (inv.proto && /^\d{6,}$/.test(String(inv.proto).trim())) return false;
+  // Fallback: tenta achar uma notificação cuja ocorrência aponta para esta inv
+  const linked = notificacoes.find(n => n.ocorrencia === inv.num);
+  return !linked;
+}
+
+function renderInv(data){
+  const sorted=applySortInv(data);
+  document.getElementById('tableBodyInv').innerHTML=sorted.map(inv=>{
+    const gi=investigacoes.indexOf(inv);
+    const conf=inv.confirmada?`<span class="chip confirmada">✓ ${inv.confirmada}</span>`:`<span class="chip nao-conf">—</span>`;
+    const vigil = isVigilanciaAtiva(inv) ? '<span class="vigil-badge">🛡 Vigilância Ativa</span>' : '';
+    const invCell = inv.inv
+      ? `${inv.inv}${vigil}`
+      : `<span style="color:var(--txt-faint);font-style:italic">Não preenchido</span>${vigil}`;
+    return`<tr onmouseenter="showTTI(event,${gi})" onmouseleave="hideTTI()" onmousemove="moveTTI(event)">
+      <td>${inv.num}</td>
+      <td>${situacaoChip(inv.situacao)}</td>
+      <td>${invCell}</td>
+      <td>${classifChip(inv.classif)}</td>
+      <td><strong>${inv.especie||'—'}</strong></td>
+      <td style="font-size:11.5px;color:var(--txt-muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${inv.diag||''}">${inv.diag&&inv.diag!=='Não se aplica'?inv.diag:'<span style="color:var(--txt-faint);font-style:italic">Não se aplica</span>'}</td>
+      <td>${conf}</td>
+      <td style="text-align:center">${acaoCell(inv.acao)}</td>
+      <td style="text-align:center">${reacaoCell(inv.reacao)}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('tableCountInv').textContent=`Exibindo ${data.length} de ${activeInvData.length} registro(s)`;
+  updateSortUI('inv',invSort);
+}
+
+function filterInv(){
+  const q=document.getElementById('searchInv').value.toLowerCase();
+  renderInv(activeInvData.filter(i=>[i.num,i.inv,i.situacao,i.classif,i.especie,i.confirmada,i.estab].some(v=>(v||'').toLowerCase().includes(q))));
+}
+
+/* ════ TOOLTIP — NOTIFICAÇÕES ════ */
+const ttN=document.getElementById('rowTooltip');let ttNOn=false;
+function showTT(e,idx){
+  const n=notificacoes[idx];
+  document.getElementById('rtt-proto').textContent=`Protocolo ${n.proto}`;
+  document.getElementById('rtt-especie').textContent=n.especie;
+  let html='';
+  if(n.sinais){const tags=n.sinais.split(',').map(s=>s.trim()).filter(Boolean);html+=`<div class="rtt-section"><div class="rtt-label">🩺 Sinais Clínicos</div><div class="rtt-tags">${tags.map(t=>`<span class="rtt-tag">${t}</span>`).join('')}</div></div>`;}
+  if(n.info)  html+=`<div class="rtt-section"><div class="rtt-label">📝 Informações Complementares</div><div class="rtt-text">${n.info}</div></div>`;
+  if(n.obs)   html+=`<div class="rtt-section"><div class="rtt-label">📌 Observações do SVO</div><div class="rtt-text">${n.obs}</div></div>`;
+  if(n.motivo)html+=`<div class="rtt-section"><div class="rtt-label">⛔ Motivo da Improcedência</div><div class="rtt-text alert">${n.motivo}</div></div>`;
+  if(!n.sinais&&!n.info&&!n.obs&&!n.motivo)html=`<div class="rtt-empty">Nenhuma informação adicional registrada.</div>`;
+  html+=`<div class="rtt-footer"><span class="rtt-meta">📅 ${n.data}</span><span class="rtt-meta">📡 ${n.via}</span>${n.ocorrencia?`<span class="rtt-meta highlight">🔎 ${n.ocorrencia}</span>`:''}</div>`;
+  document.getElementById('rtt-body').innerHTML=html;
+  posTTN(e);ttN.classList.add('visible');ttNOn=true;
+}
+function posTTN(e){const tw=ttN.offsetWidth||370,th=ttN.offsetHeight||180,p=16;let x=e.clientX+20,y=e.clientY+10;if(x+tw+p>window.innerWidth)x=e.clientX-tw-16;if(y+th+p>window.innerHeight)y=e.clientY-th-10;ttN.style.left=x+'px';ttN.style.top=y+'px';}
+function moveTT(e){if(ttNOn)posTTN(e);}
+function hideTT(){ttN.classList.remove('visible');ttNOn=false;}
+
+/* ════ TOOLTIP — INVESTIGAÇÕES ════ */
+const ttI=document.getElementById('rowTooltipInv');let ttIOn=false;
+function showTTI(e,idx){
+  const i=investigacoes[idx];
+  document.getElementById('rtti-num').textContent=i.num;
+  document.getElementById('rtti-inv').textContent=i.inv||'Investigação';
+  let html='';
+  if(i.estab)html+=`<div class="rtt-section"><div class="rtt-label">🏠 Estabelecimento</div><div class="rtt-text">${i.estab}</div></div>`;
+  if(i.diag&&i.diag!=='Não se aplica')html+=`<div class="rtt-section"><div class="rtt-label">📋 Diagnóstico Final</div><div class="rtt-text">${i.diag}</div></div>`;
+  if(i.confirmada)html+=`<div class="rtt-section"><div class="rtt-label">⚠️ Doença Confirmada</div><div class="rtt-text alert" style="font-weight:600">${i.confirmada}</div></div>`;
+  if(i.pecuaria&&i.pecuaria!=='Não se aplica')html+=`<div class="rtt-section"><div class="rtt-label">🌾 Característica Pecuária</div><div class="rtt-text">${i.pecuaria}</div></div>`;
+  html+=`<div class="rtt-section"><div class="rtt-label">🔬 Coleta de Amostras</div><div class="rtt-text">${i.amostras}</div></div>`;
+  html+=`<div class="rtt-footer"><span class="rtt-meta">📅 Notificação: ${i.dataInicio}</span>${i.dataInv?`<span class="rtt-meta">🔬 Início inv.: ${i.dataInv}</span>`:''}</div>`;
+  document.getElementById('rtti-body').innerHTML=html;
+  posTTI(e);ttI.classList.add('visible');ttIOn=true;
+}
+function posTTI(e){const tw=ttI.offsetWidth||370,th=ttI.offsetHeight||180,p=16;let x=e.clientX+20,y=e.clientY+10;if(x+tw+p>window.innerWidth)x=e.clientX-tw-16;if(y+th+p>window.innerHeight)y=e.clientY-th-10;ttI.style.left=x+'px';ttI.style.top=y+'px';}
+function moveTTI(e){if(ttIOn)posTTI(e);}
+function hideTTI(){ttI.classList.remove('visible');ttIOn=false;}
+
+/* ════ EXPORT ════ */
+function toCSV(rows,headers){const e=v=>`"${String(v??'').replace(/"/g,'""')}"`;return[headers.map(e).join(','),...rows.map(r=>r.map(e).join(','))].join('\r\n');}
+function dl(content,filename,mime){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+content],{type:mime}));a.download=filename;a.click();}
+function exportNotCSV(){dl(toCSV(notificacoes.map(n=>[n.proto,n.data,n.via,n.estab,n.especie,n.sindrome||n.doenca||'',n.enquadramento,n.ocorrencia]),['Protocolo','Data','Via','Estabelecimento','Espécie','Doença/Síndrome','Enquadramento','Nº Ocorrência']),'SISBRAVET_Notificacoes_DISAF-DF.csv','text/csv');}
+function exportInvCSV(){dl(toCSV(investigacoes.map(i=>[i.num,i.situacao,i.inv,i.classif,i.especie,i.diag,i.confirmada,i.acao??'',i.reacao??'']),['Nº Investigação','Situação','Investigação','Classif. Inicial','Espécie','Diagnóstico Final','Doença Confirmada','T. Ação (dias)','T. Reação (h)']),'SISBRAVET_Investigacoes_DISAF-DF.csv','text/csv');}
+function exportXLSX(){
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Protocolo','Data','Via','Estabelecimento','Espécie','Doença/Síndrome','Enquadramento','Nº Ocorrência'],...notificacoes.map(n=>[n.proto,n.data,n.via,n.estab,n.especie,n.sindrome||n.doenca||'',n.enquadramento,n.ocorrencia])]),'Notificações');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Nº Investigação','Situação','Investigação','Classif. Inicial','Espécie','Diagnóstico Final','Doença Confirmada','T. Ação (dias)','T. Reação (h)'],...investigacoes.map(i=>[i.num,i.situacao,i.inv,i.classif,i.especie,i.diag,i.confirmada,i.acao??'',i.reacao??''])]),'Investigações');
+  XLSX.writeFile(wb,'SISBRAVET_DISAF-DF_2026.xlsx');
+}
+
+/* ════ EXPORT CHART → IMAGEM PNG ════
+   Gera uma cópia do canvas do gráfico em alta resolução, com fundo branco, título, rodapé e
+   tabela de valores absolutos + percentuais, preservando escalas, legendas e eixos do chart.
+   Pronta para colar em boletim epidemiológico (Word/PDF).
+   - SCALE eleva a densidade de pixels para qualidade de impressão.
+   - O fundo branco é necessário porque por default o canvas do Chart.js é transparente.
+   - A legenda enriquecida (chip de cor · label · valor · percentual) é desenhada abaixo do
+     gráfico para que o boletim mostre os números exatos junto à imagem. */
+
+/* Extrai itens da legenda (cor, label, valor) a partir de uma instância do Chart.js.
+   Lida com:
+   - 1 dataset com cor única (string)
+   - 1 dataset com cor por barra (array) — donut, funil
+   - N datasets (chartMes: Procedente vs Improcedente) — pré-fixa o label com o dataset
+   - Datasets transparentes (caso do offset do funil) — ignorados
+*/
+function collectLegendItems(chart){
+  const labels = chart.data.labels || [];
+  const datasets = chart.data.datasets || [];
+  const visible = datasets.filter(ds => {
+    const bg = ds.backgroundColor;
+    return bg !== 'transparent' && !(Array.isArray(bg) && bg.every(c => c === 'transparent'));
+  });
+  const isMulti = visible.length > 1;
+  const items = [];
+  visible.forEach(ds => {
+    const bg = ds.backgroundColor;
+    const data = ds.data || [];
+    const colors = Array.isArray(bg) ? bg : data.map(()=>bg);
+    labels.forEach((lbl, i) => {
+      const v = data[i];
+      if (v === undefined || v === null) return;
+      const dsLabel = ds.label ? ` (${ds.label})` : '';
+      items.push({
+        label: String(lbl) + (isMulti ? dsLabel : ''),
+        value: +v,
+        color: colors[i] || (Array.isArray(bg) ? bg[0] : bg) || '#6B7280'
+      });
+    });
+  });
+  return items;
+}
+
+function exportChart(canvasId){
+  // Localiza a instância do Chart.js pelo id do canvas
+  const ch = Object.values(charts).find(c => c && c.canvas && c.canvas.id === canvasId);
+  if (!ch) { console.warn('exportChart: chart não encontrado para', canvasId); return; }
+  const cardHead = ch.canvas.closest('.chart-card')?.querySelector('.card-head');
+  const title = cardHead?.querySelector('h3')?.textContent?.trim() || canvasId;
+  const subtitle = cardHead?.querySelector('p')?.textContent?.replace(/\s+/g,' ').trim() || '';
+  const SCALE = 2;
+  const pad = 24;
+  const titleH = 32;
+  const subH = subtitle ? 18 : 0;
+  const footH = 22;
+  const src = ch.canvas;
+  const cw = src.width;
+  const ch_h = src.height;
+
+  // ─── Coleta de itens para a tabela de valores ───
+  const items = collectLegendItems(ch);
+  const totalAbs = items.reduce((a,b)=>a+(+b.value||0),0);
+  // Layout da tabela: 2 colunas se houver muitos itens
+  const rowH = 18;
+  const headerH = items.length ? 26 : 0;
+  const colsTable = items.length > 6 ? 2 : 1;
+  const rowsPerCol = Math.ceil(items.length / colsTable);
+  const tableH = headerH + rowsPerCol * rowH + (items.length ? 12 : 0);
+
+  const totalContentH = pad*2 + titleH + subH + ch_h + tableH + footH;
+  const out = document.createElement('canvas');
+  out.width  = (cw + pad*2) * SCALE;
+  out.height = totalContentH * SCALE;
+  const ctx = out.getContext('2d');
+  ctx.scale(SCALE, SCALE);
+
+  // Fundo branco
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, out.width, out.height);
+
+  // Título
+  ctx.fillStyle = '#1C3A27';
+  ctx.font = 'bold 16px Sora, system-ui, sans-serif';
+  ctx.textBaseline = 'top';
+  ctx.fillText(title, pad, pad);
+
+  // Subtítulo
+  if (subtitle){
+    ctx.fillStyle = '#5A7A65';
+    ctx.font = '11px Sora, system-ui, sans-serif';
+    const maxW = cw - 4;
+    let s = subtitle;
+    while (ctx.measureText(s).width > maxW && s.length > 4){ s = s.slice(0, -2); }
+    if (s !== subtitle) s += '…';
+    ctx.fillText(s, pad, pad + titleH - 4);
+  }
+
+  // Canvas do chart (com escalas/legendas/eixos do Chart.js)
+  ctx.drawImage(src, pad, pad + titleH + subH);
+
+  // ─── Tabela de Valores Absolutos + Percentuais ───
+  const tableY0 = pad + titleH + subH + ch_h + 8;
+  if (items.length){
+    // Cabeçalho
+    ctx.fillStyle = '#1C3A27';
+    ctx.font = 'bold 11.5px Sora, system-ui, sans-serif';
+    ctx.fillText(`Valores absolutos e percentuais (total: ${totalAbs})`, pad, tableY0);
+    // Linha sob o cabeçalho
+    ctx.strokeStyle = '#E5E7EB'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad, tableY0 + 18); ctx.lineTo(pad + cw, tableY0 + 18); ctx.stroke();
+
+    const innerW = cw;
+    const colW = innerW / colsTable;
+    items.forEach((it, idx) => {
+      const col = Math.floor(idx / rowsPerCol);
+      const row = idx % rowsPerCol;
+      const xCol = pad + col * colW;
+      const y = tableY0 + headerH + row * rowH;
+      // Chip de cor
+      ctx.fillStyle = it.color;
+      ctx.fillRect(xCol, y + 3, 10, 10);
+      ctx.strokeStyle = 'rgba(0,0,0,.1)';
+      ctx.strokeRect(xCol + 0.5, y + 3.5, 9, 9);
+      // Label (truncado se não couber)
+      const labelX = xCol + 18;
+      const valueX = xCol + colW - 4;
+      ctx.fillStyle = '#1C3A27';
+      ctx.font = '11px Sora, system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      let lbl = it.label;
+      const pct = totalAbs > 0 ? (it.value / totalAbs * 100) : 0;
+      const valText = `${it.value} (${pct.toFixed(1).replace('.',',')}%)`;
+      const maxLabelW = colW - 18 - ctx.measureText(valText).width - 14;
+      while (ctx.measureText(lbl).width > maxLabelW && lbl.length > 4){ lbl = lbl.slice(0, -2); }
+      if (lbl !== it.label) lbl += '…';
+      ctx.fillText(lbl, labelX, y + 3);
+      // Valor + percentual (alinhado à direita)
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#0F1F16';
+      ctx.font = 'bold 11px Sora, system-ui, sans-serif';
+      ctx.fillText(valText, valueX, y + 3);
+      ctx.textAlign = 'left';
+    });
+  }
+
+  // Rodapé
+  ctx.fillStyle = '#9CA3AF';
+  ctx.font = '10px Sora, system-ui, sans-serif';
+  const stamp = `SISBRAVET / MAPA · DISAF-DF · ${new Date().toLocaleDateString('pt-BR')}`;
+  ctx.fillText(stamp, pad, totalContentH - pad);
+
+  // Download
+  const safeName = title.replace(/[^a-zA-Z0-9À-ÿ\- ]+/g,'').replace(/\s+/g,'_').slice(0,60) || canvasId;
+  const link = document.createElement('a');
+  link.download = `SISBRAVET_${safeName}_${new Date().toISOString().slice(0,10)}.png`;
+  link.href = out.toDataURL('image/png');
+  document.body.appendChild(link); link.click(); document.body.removeChild(link);
+  if (typeof showToast === 'function') showToast('🖼 Imagem do gráfico baixada (com valores absolutos e %)');
+}
+
+/* Injeta o botão "⬇ PNG" como último filho do .card-head de cada gráfico.
+   Como .card-head é flex com justify-content:space-between, o botão entra no fluxo
+   à direita sem sobrescrever a card-legend (chartMes, chartInvSituacao). */
+function installChartExportButtons(){
+  document.querySelectorAll('.chart-card').forEach(card => {
+    if (card.querySelector('.chart-export-btn')) return; // idempotente
+    const canvas = card.querySelector('canvas');
+    if (!canvas || !canvas.id) return;
+    const cardHead = card.querySelector('.card-head');
+    const btn = document.createElement('button');
+    btn.className = 'chart-export-btn';
+    btn.type = 'button';
+    btn.title = 'Exportar imagem do gráfico (PNG) para boletim';
+    btn.innerHTML = '⬇ PNG';
+    btn.addEventListener('click', () => exportChart(canvas.id));
+    // Preferência: dentro do card-head (fluxo flex); fallback: no card (sem position absoluta)
+    (cardHead || card).appendChild(btn);
+  });
+}
+
+/* ════ TOAST (feedback de ação) ════ */
+function showToast(msg, variant){
+  const el=document.getElementById('toast');
+  if(!el)return;
+  el.textContent=msg;
+  el.classList.remove('coral','amber');
+  if(variant==='coral'||variant==='amber')el.classList.add(variant);
+  el.classList.add('visible');
+  clearTimeout(el._timer);
+  el._timer=setTimeout(()=>el.classList.remove('visible'),3000);
+}
+
+/* ════ FILTERS — Arquitetura unificada (Compartilhados + Específicos) ════ */
+
+/* Normaliza grafias inconsistentes entre notificações e investigações
+   ex.: "Antraz / Carbúnculo hemático" (notif) ↔ "Antraz/Carbúnculo hemático" (inv) */
+function normalizeTipo(s){ return (s||'').replace(/\s*\/\s*/g,'/').trim(); }
+function getNotifTipo(n){ return normalizeTipo(n.doenca || n.sindrome || ''); }
+
+/* Refresh dinâmico das opções dos checkboxes de filtro a partir dos dados em memória.
+   Preserva o estado checked/unchecked dos checkboxes existentes — só adiciona novos
+   (marcados por padrão) para valores que ainda não estavam listados.
+   Útil quando o usuário importa uma planilha com espécies, doenças ou vias novas. */
+function refreshFilterOptions(){
+  const sources={
+    'cfg-especies':()=>{
+      const s=new Set();
+      notificacoes.forEach(n=>s.add(n.especie||''));
+      investigacoes.forEach(i=>s.add(i.especie||''));
+      return s;
+    },
+    'cfg-tipo':()=>{
+      const s=new Set();
+      notificacoes.forEach(n=>s.add(getNotifTipo(n)));
+      investigacoes.forEach(i=>s.add(normalizeTipo(i.inv||'')));
+      return s;
+    },
+    'cfg-via':()=>{
+      const s=new Set();
+      notificacoes.forEach(n=>s.add(n.via||''));
+      return s;
+    },
+    'cfg-situacoes':()=>{
+      const s=new Set();
+      investigacoes.forEach(i=>s.add(i.situacao||''));
+      return s;
+    },
+    'cfg-classifs':()=>{
+      const s=new Set();
+      investigacoes.forEach(i=>s.add(i.classif||''));
+      return s;
+    }
+  };
+  const EMPTY_LABEL={
+    'cfg-especies':'Não identificada',
+    'cfg-tipo':'Não classificado',
+    'cfg-via':'Não preenchido',
+    'cfg-situacoes':'Não preenchida',
+    'cfg-classifs':'Não classificado'
+  };
+  const added={};
+  let totalAdded=0;
+  Object.entries(sources).forEach(([containerId,extractor])=>{
+    const container=document.getElementById(containerId);
+    if(!container)return;
+    const existingValues=new Set([...container.querySelectorAll('input')].map(x=>x.value));
+    const dataValues=extractor();
+    const newValues=[...dataValues].filter(v=>!existingValues.has(v));
+    if(!newValues.length)return;
+    added[containerId]=newValues;
+    totalAdded+=newValues.length;
+    newValues.forEach(value=>{
+      const label=document.createElement('label');
+      label.className='cfg-check';
+      const input=document.createElement('input');
+      input.type='checkbox';
+      input.value=value;
+      input.checked=true;
+      input.addEventListener('change',()=>{
+        if(typeof previewFilters==='function')previewFilters();
+      });
+      const span=document.createElement('span');
+      span.textContent=value===''?(EMPTY_LABEL[containerId]||'Vazio'):value;
+      label.appendChild(input);
+      label.appendChild(span);
+      container.appendChild(label);
+    });
+  });
+  return{totalAdded,added};
+}
+
+function getFilterValues(){
+  const sv=document.getElementById('cfg-start').value, ev=document.getElementById('cfg-end').value;
+  const start=parseDateInput(sv), end=parseDateInput(ev);
+  if(end)end.setHours(23,59,59,999);
+  // CAMADA A — Compartilhados
+  const especies=[...document.querySelectorAll('#cfg-especies input:checked')].map(x=>x.value);
+  const tipos=[...document.querySelectorAll('#cfg-tipo input:checked')].map(x=>x.value);
+  // CAMADA B — Específicos de Notificações
+  const enq=document.querySelector('input[name="enq"]:checked')?.value||'Todos';
+  const vias=[...document.querySelectorAll('#cfg-via input:checked')].map(x=>x.value);
+  // CAMADA C — Específicos de Investigações
+  const sits=[...document.querySelectorAll('#cfg-situacoes input:checked')].map(x=>x.value);
+  const classifs=[...document.querySelectorAll('#cfg-classifs input:checked')].map(x=>x.value);
+  const invAmostras=document.querySelector('input[name="inv-amostras"]:checked')?.value||'Todos';
+  const invConfirmada=document.querySelector('input[name="inv-confirmada"]:checked')?.value||'Todos';
+  return{sv,ev,start,end,especies,tipos,enq,vias,sits,classifs,invAmostras,invConfirmada};
+}
+
+function filterDatasets(f){
+  const {start,end,especies,tipos,enq,vias,sits,classifs,invAmostras,invConfirmada}=f;
+  const tiposN=(tipos||[]).map(normalizeTipo);
+
+  // Compartilhados + específicos de notif
+  const fN=notificacoes.filter(n=>{
+    const d=parseDateStr(n.data);
+    if(start&&d&&d<start)return false;
+    if(end&&d&&d>end)return false;
+    if(!especies.includes(n.especie))return false;
+    if(!tiposN.includes(getNotifTipo(n)))return false;
+    if(enq!=='Todos'&&n.enquadramento!==enq)return false;
+    if(!vias.includes(n.via))return false;
+    return true;
+  });
+
+  // Compartilhados + específicos de inv
+  const fI=investigacoes.filter(i=>{
+    const d=parseDateStr(i.dataInicio);
+    if(start&&d&&d<start)return false;
+    if(end&&d&&d>end)return false;
+    if(!especies.includes(i.especie||''))return false;
+    if(!tiposN.includes(normalizeTipo(i.inv||'')))return false;
+    if(!sits.includes(i.situacao))return false;
+    if(!classifs.includes(i.classif||''))return false;
+    if(invAmostras!=='Todos'&&i.amostras!==invAmostras)return false;
+    if(invConfirmada==='Sim'&&!i.confirmada)return false;
+    if(invConfirmada==='Não'&&i.confirmada)return false;
+    return true;
+  });
+
+  return{fN,fI};
+}
+
+/* Conta pares (Notif↔Inv) presentes simultaneamente em fN e fI */
+function countPareadas(fN,fI){
+  const fIIds=new Set(fI.map(i=>i.num));
+  return fN.filter(n=>n.ocorrencia&&fIIds.has(n.ocorrencia)).length;
+}
+
+/* ── Live Preview ── */
+function previewFilters(){
+  const f=getFilterValues();
+  const{fN,fI}=filterDatasets(f);
+  const prev=document.getElementById('filter-preview');
+  if(!prev)return;
+  const changed=fN.length<notificacoes.length||fI.length<investigacoes.length;
+  prev.style.background=changed?'var(--amber-pale)':'var(--surface-2)';
+  prev.style.borderColor=changed?'#FDE68A':'var(--border)';
+  prev.style.color=changed?'var(--amber)':'var(--txt-muted)';
+  const pareadas=countPareadas(fN,fI);
+  prev.innerHTML=`<strong>${fN.length}</strong> notif. · <strong>${fI.length}</strong> inv. · <strong>${pareadas}</strong> pareadas ${changed?'— <em>filtro reduz o conjunto</em>':'— sem restrição'}`;
+}
+
+/* ── Build descriptive banner ── */
+function buildFilterDesc(f){
+  const ALL_ESP=['Equino','Bovino','Suíno','Abelha','Búfalo','Ovino','Galinha','Cachorro-do-mato',''];
+  const ALL_TIPO=['Síndrome Vesicular','Síndrome Neurológica','Língua azul','Ectima contagioso','Anemia Infecciosa Equina','Brucelose (Brucella abortus)','Tuberculose','Mormo','Loque europeia','Antraz/Carbúnculo hemático','Mortalidade sem causa definida','Raiva',''];
+  const ALL_VIA=['Telefone','Internet','App de mensagem','E-mail','Pessoalmente'];
+  const ALL_SIT=['Encerrada','Em evolução','Registrada','Em edição','Criada'];
+  const ALL_CLS=['Foco','Caso Provável','Suspeita Descartada',''];
+  const parts=[];
+  if(f.sv||f.ev){const s=f.sv?f.sv.split('-').reverse().join('/'):'—';const e=f.ev?f.ev.split('-').reverse().join('/'):'—';parts.push(`📅 ${s}→${e}`);}
+  if(f.especies.length<ALL_ESP.length){const sel=f.especies.filter(Boolean);parts.push(`Espécie: ${sel.slice(0,3).join(', ')}${sel.length>3?'…':''}`);}
+  if(f.tipos.length<ALL_TIPO.length){const sel=f.tipos.filter(Boolean);parts.push(`Tipo: ${sel.slice(0,2).join(', ')}${sel.length>2?'…':''}`);}
+  if(f.enq!=='Todos')parts.push(`Enquadramento: ${f.enq}`);
+  if(f.vias.length<ALL_VIA.length)parts.push(`Via: ${f.vias.slice(0,2).join(', ')}${f.vias.length>2?'…':''}`);
+  if(f.sits.length<ALL_SIT.length)parts.push(`Situação: ${f.sits.join(', ')}`);
+  if(f.classifs.length<ALL_CLS.length)parts.push(`Classif.: ${f.classifs.filter(Boolean).join(', ')||'Não classif.'}`);
+  if(f.invAmostras!=='Todos')parts.push(`Amostras: ${f.invAmostras}`);
+  if(f.invConfirmada!=='Todos')parts.push(`Confirmada: ${f.invConfirmada}`);
+  return parts.length?parts.join(' · '):'Todos os registros';
+}
+
+function applyFilters(){
+  try{
+    const f=getFilterValues();
+    const{fN,fI}=filterDatasets(f);
+    activeNotData=fN; activeInvData=fI;
+    renderNot(fN); renderInv(fI);
+    updateKPIs(fN,fI); updateCharts(fN,fI); updateAlertFocos(fI);
+    const desc=buildFilterDesc(f);
+    const pareadas=countPareadas(fN,fI);
+    const msg=`🎛️ ${desc} · ${fN.length} notif. · ${fI.length} inv. · ${pareadas} pareadas`;
+    ['filter-banner-not','filter-banner-inv'].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el){el.querySelector('span').textContent=msg;el.style.display='flex';}
+    });
+    // Sem heurística de troca automática de aba — respeita onde o usuário está.
+    showToast(`✓ Filtro aplicado com sucesso · ${fN.length} notif. · ${fI.length} inv.`);
+  }catch(err){
+    console.error('Erro ao aplicar filtros:',err);
+    showToast('⚠ Erro ao aplicar filtros: '+err.message,'coral');
+  }
+}
+
+function clearFilters(){
+  document.getElementById('cfg-start').value='2026-02-01';
+  document.getElementById('cfg-end').value='2026-05-31';
+  // Compartilhados
+  document.querySelectorAll('#cfg-especies input').forEach(x=>x.checked=true);
+  document.querySelectorAll('#cfg-tipo input').forEach(x=>x.checked=true);
+  // Específicos — Notificações
+  const enqEl=document.querySelector('input[name="enq"][value="Todos"]'); if(enqEl)enqEl.checked=true;
+  document.querySelectorAll('#cfg-via input').forEach(x=>x.checked=true);
+  // Específicos — Investigações
+  document.querySelectorAll('#cfg-situacoes input').forEach(x=>x.checked=true);
+  document.querySelectorAll('#cfg-classifs input').forEach(x=>x.checked=true);
+  const amEl=document.querySelector('input[name="inv-amostras"][value="Todos"]'); if(amEl)amEl.checked=true;
+  const cfEl=document.querySelector('input[name="inv-confirmada"][value="Todos"]'); if(cfEl)cfEl.checked=true;
+
+  activeNotData=notificacoes; activeInvData=investigacoes;
+  renderNot(notificacoes); renderInv(investigacoes);
+  updateKPIs(notificacoes,investigacoes); updateCharts(notificacoes,investigacoes);
+  ['filter-banner-not','filter-banner-inv'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el){el.querySelector('span').textContent='';el.style.display='none';}
+  });
+  const prev=document.getElementById('filter-preview');
+  if(prev){prev.style.background='var(--surface-2)';prev.style.borderColor='var(--border)';prev.style.color='var(--txt-muted)';prev.textContent='Selecione os filtros desejados e clique em Aplicar';}
+  previewFilters();
+  showToast('↩ Filtros limpos','amber');
+}
+
+
+/* ════ EXPORT HTML ════ */
+function exportHTML() {
+  try {
+    // Usa snapshot atual da DOM em vez de _PAGE_TEMPLATE para capturar checkboxes dinâmicos
+    // (espécies/doenças/vias adicionados em runtime via refreshFilterOptions).
+    let src = document.documentElement.outerHTML.replace(/\r\n/g,'\n');
+
+    // ─── Garante estado limpo dos filtros no HTML exportado ───
+    // 1) Marca TODOS os <input type="checkbox"> como checked — independente do estado
+    //    atual no DOM. Boletim sempre parte do dataset completo, sem filtros do usuário.
+    src = src.replace(/<input\b([^>]*?)\stype="checkbox"([^>]*)>/gi, (m, before, after) => {
+      // Remove qualquer 'checked' já presente para reescrever de forma canônica
+      const cleanBefore = before.replace(/\s+checked(?:="[^"]*")?/gi, '');
+      const cleanAfter  = after.replace(/\s+checked(?:="[^"]*")?/gi, '');
+      return `<input${cleanBefore} type="checkbox"${cleanAfter} checked>`;
+    });
+    // 2) Reseta inputs de busca (searchNot, searchInv)
+    src = src.replace(/<input\b([^>]*?\sid="search(Not|Inv)"[^>]*?)\svalue="[^"]*"/gi, '<input$1');
+    // 3) Esconde banners de "filtro aplicado" — restauram display:none
+    src = src.replace(/(<div[^>]*id="filter-banner-(?:not|inv)"[^>]*style="[^"]*?)display:\s*flex/g, '$1display:none');
+    // 4) Reseta date inputs para os valores padrão (Fev–Mai/2026)
+    src = src.replace(/<input([^>]*?id="cfg-start"[^>]*?)value="[^"]*"/i, '<input$1value="2026-02-01"');
+    src = src.replace(/<input([^>]*?id="cfg-end"[^>]*?)value="[^"]*"/i, '<input$1value="2026-05-31"');
+    // 5) Marca o rádio padrão dos filtros booleanos (Enquadramento, Amostras, Confirmada → "Todos")
+    //    Primeiro tira 'checked' de TODOS os rádios desses grupos para evitar dois marcados:
+    src = src.replace(/<input([^>]*?name="(?:enq|inv-amostras|inv-confirmada)"[^>]*?)(\s*\/?>)/gi, (m, attrs, end) => {
+      const clean = attrs.replace(/\s+checked(?:="[^"]*")?/gi, '');
+      return `<input${clean}${end}`;
+    });
+    //    Depois marca explicitamente value="Todos" de cada grupo:
+    src = src.replace(/<input([^>]*?name="(?:enq|inv-amostras|inv-confirmada)"[^>]*?value="Todos"[^>]*?)(\s*\/?>)/gi, '<input$1 checked$2');
+    // 6) Remove classes "active" do toast e fecha tooltips (em caso de captura no meio de interação)
+    src = src.replace(/<div([^>]*id="toast"[^>]*class=")([^"]*)\bvisible\b([^"]*)/g, '<div$1$2$3');
+    // 7) Restaura os <canvas> ao estado limpo. O Chart.js modifica o canvas em runtime
+    //    (style="width:NNpx;height:NNpx", width="NNN" multiplicado por devicePixelRatio,
+    //    role="img", aria-label, tabindex). Quando o snapshot é capturado com a aba
+    //    Investigações em display:none, esses canvas têm dimensões 0/stale congeladas.
+    //    Ao reabrir o HTML exportado, initCharts() recria os charts em cima de canvas
+    //    com style inline ruim e a renderização sai com formatação errada.
+    //    Solução: descartar TUDO em cada canvas exceto id + height base (do HTML estático).
+    const CANVAS_BASE_HEIGHT = {
+      chartMes:200, chartFunil:200, chartVia:200,
+      chartEspecie:300, chartDoenca:300, chartPerfilNot:160,
+      chartInvSituacao:220, chartInvClassif:220,
+      chartInvTipo:270, chartInvEspecie:270,
+      chartRA:160, chartAcao:200, chartReacao:200
+    };
+    src = src.replace(/<canvas\b([^>]*?)>([\s\S]*?)<\/canvas>/gi, (m, attrs) => {
+      const idM = attrs.match(/\sid="([^"]+)"/i);
+      if (!idM) return m;
+      const id = idM[1];
+      const h = CANVAS_BASE_HEIGHT[id] || 200;
+      return `<canvas id="${id}" height="${h}"></canvas>`;
+    });
+    // 8) Reseta o estado das abas/botões para o default (panel-not ativo, demais inativos)
+    //    Importante porque o snapshot pode capturar a aba ATUAL como active, e isso afeta
+    //    como Chart.js mede os canvas no boot do exportado.
+    src = src.replace(/<div([^>]*?id="panel-not"[^>]*?class=")tab-panel(\s+active)?/gi, '<div$1tab-panel active');
+    src = src.replace(/<div([^>]*?id="panel-inv"[^>]*?class=")tab-panel(\s+active)?/gi, '<div$1tab-panel');
+    src = src.replace(/<div([^>]*?id="panel-filter"[^>]*?class=")tab-panel(\s+active)?/gi, '<div$1tab-panel');
+    src = src.replace(/<div([^>]*?id="panel-map"[^>]*?class=")tab-panel(\s+active)?/gi, '<div$1tab-panel');
+    // 9) Limpa as tabelas renderizadas — o boot vai re-renderizar a partir dos dados injetados
+    src = src.replace(/<tbody\s+id="tableBodyNot">[\s\S]*?<\/tbody>/i, '<tbody id="tableBodyNot"></tbody>');
+    src = src.replace(/<tbody\s+id="tableBodyInv">[\s\S]*?<\/tbody>/i, '<tbody id="tableBodyInv"></tbody>');
+    // 10) Reseta os KPIs no HTML para "0" (boot vai animar até o valor correto via animateCount)
+    src = src.replace(/(<div[^>]*class="kpi-value"[^>]*id="kpi-(?:total|proc|imp|sus|especies|inv-total|inv-enc|inv-and|inv-conf)"[^>]*>)[^<]*(<\/div>)/g, '$10$2');
+    // 11) Remove banner alertFocos pré-renderizado (boot vai re-popular se houver focos)
+    src = src.replace(/(<div\s+id="alertFocosTagsInv"[^>]*>)[\s\S]*?(<\/div>)/i, '$1$2');
+    // 12) Botões de export PNG já foram injetados no card-head — remove para o boot do exportado
+    //     re-injetá-los limpos (a guarda idempotente do installChartExportButtons evita duplicar
+    //     se eles permanecerem, mas removê-los aqui é mais seguro contra inconsistências).
+    src = src.replace(/<button[^>]*class="chart-export-btn"[^>]*>[\s\S]*?<\/button>/gi, '');
+
+    // Marcadores únicos — os dados ficam entre eles
+    const M1 = '/* ════ DATA ════ */\n';
+    const M2 = '\n/* ════ END OF DATA ════ */';
+
+    const i1 = src.indexOf(M1);
+    const i2 = src.indexOf(M2);
+
+    if (i1 < 0 || i2 < 0 || i2 <= i1) {
+      alert('Erro ao exportar: marcadores de dados não encontrados.');
+      return;
+    }
+
+    // Serializa os dados atuais como JSON puro (sem quebras de linha livres)
+    const enc = JSON.stringify; // JSON.stringify escapa corretamente todos os caracteres
+
+    const newData =
+      'const notificacoes = ' + enc(notificacoes) + ';\n' +
+      'const investigacoes = ' + enc(investigacoes) + ';';
+
+    // Monta o HTML exportado substituindo apenas o bloco de dados
+    let html = src.slice(0, i1 + M1.length) + newData + src.slice(i2);
+
+    // Desabilita restoreFromStorage com retorno antecipado
+    html = html.replace(
+      '(function restoreFromStorage() {',
+      '(function restoreFromStorage() { return; /*exported*/'
+    );
+
+    const today = new Date().toLocaleDateString('pt-BR').replace(/\//g,'-');
+    const fname = `SISBRAVET_DISAF-DF_${today}.html`;
+    const blob  = new Blob([html], {type:'text/html;charset=utf-8'});
+    const url   = URL.createObjectURL(blob);
+    const a     = document.createElement('a');
+    a.href = url; a.download = fname;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    showImportMsg(
+      `✅ Exportado: ${fname}\n📋 ${notificacoes.length} notificações · 🔬 ${investigacoes.length} investigações`,
+      'success'
+    );
+  } catch(err) {
+    console.error('Export error:', err);
+    alert('Erro ao exportar: ' + err.message);
+  }
+}
+
+
+/* ════ TAB / SIDENAV ════ */
+function activatePanel(panelId){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(panelId).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.panel===panelId));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.panel===panelId));
+}
+function switchTab(btn,panelId){activatePanel(panelId);}
+function switchSideNav(btn,panelId){activatePanel(panelId);if(panelId==='panel-map')setTimeout(initMap,80);}
+
+/* ════ PRINT BOLETIM ════ */
+function printBoletim(){ window.print(); }
+
+/* Toggle Marcar todos / Desmarcar todos dos grupos de checkbox de filtro */
+function toggleGroup(groupId, state){
+  document.querySelectorAll('#'+groupId+' input[type="checkbox"]').forEach(cb=>{ cb.checked=state; });
+  previewFilters();
+}
+
+/* ════ INIT ════ */
+window.addEventListener('DOMContentLoaded',()=>{
+  const _proc = notificacoes.filter(n=>n.enquadramento==='Procedente').length;
+  const _imp  = notificacoes.filter(n=>n.enquadramento==='Improcedente').length;
+  const _sus  = new Set(notificacoes.filter(n=>n.enquadramento==='Procedente').map(n=>n.sindrome||n.doenca).filter(Boolean)).size;
+  const _esp  = new Set(notificacoes.map(n=>n.especie).filter(Boolean)).size;
+  const _enc  = investigacoes.filter(i=>i.situacao==='Encerrada').length;
+  const _and  = investigacoes.filter(i=>i.situacao!=='Encerrada').length;
+  const _conf = investigacoes.filter(i=>i.confirmada).length;
+  animateCount('kpi-total',    notificacoes.length, 300);
+  animateCount('kpi-proc',     _proc,               380);
+  animateCount('kpi-imp',      _imp,                460);
+  animateCount('kpi-sus',      _sus,                540);
+  animateCount('kpi-especies', _esp,                620);
+  animateCount('kpi-inv-total',investigacoes.length,300);
+  animateCount('kpi-inv-enc',  _enc,                380);
+  animateCount('kpi-inv-and',  _and,                460);
+  animateCount('kpi-inv-conf', _conf,               540);
+  renderNot(notificacoes);
+  renderInv(investigacoes);
+  updateAlertFocos(investigacoes);
+  initCharts();
+  installChartExportButtons();
+  updateCharts(notificacoes, investigacoes);
+  updateKPIs(notificacoes, investigacoes);
+  const initInv = computeInvData(investigacoes);
+  updateTimeMetrics(initInv.acaoStats, initInv.reacaoStats);
+  previewFilters();
+  updateStatusBar();
+
+  let dragCounter = 0;
+  const overlay = document.getElementById('globalDropOverlay');
+  document.addEventListener('dragenter', (e) => {
+    if (!e.dataTransfer || !e.dataTransfer.types || !e.dataTransfer.types.includes('Files')) return;
+    dragCounter++;
+    if (overlay) { overlay.style.display = 'flex'; overlay.style.pointerEvents = 'all'; }
+  });
+  document.addEventListener('dragleave', () => {
+    dragCounter--;
+    if (dragCounter <= 0) {
+      dragCounter = 0;
+      if (overlay) { overlay.style.display = 'none'; overlay.style.pointerEvents = 'none'; }
+    }
+  });
+  document.addEventListener('dragover', (e) => { e.preventDefault(); });
+  document.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dragCounter = 0;
+    if (overlay) { overlay.style.display = 'none'; overlay.style.pointerEvents = 'none'; }
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) {
+      if (typeof processExcelFile === 'function') processExcelFile(file);
+      else showImportMsg('Função de import indisponível', 'error');
+    }
+  });
+});
+</script>
+
+<script>
+/* ── Aviso: coordenadas deslocadas para proteção de dados ─── */
+(function() {
+  window.addEventListener('load', function() {
+    var d = document.createElement('div');
+    d.id = 'coord-offset-notice';
+    d.style.cssText = 'position:fixed;bottom:72px;right:14px;z-index:9990;'
+      + 'background:rgba(15,23,42,.88);color:#e2e8f0;'
+      + 'padding:9px 13px;border-radius:10px;font-family:system-ui,sans-serif;'
+      + 'font-size:11.5px;max-width:240px;line-height:1.55;'
+      + 'box-shadow:0 4px 18px rgba(0,0,0,.35);cursor:pointer;'
+      + 'border:1px solid rgba(255,255,255,.1);';
+    d.innerHTML = '<strong style="color:#7dd3fc;">📍 Aviso — Coordenadas</strong><br>'
+      + 'As localizações geográficas estão <strong>deslocadas ~900 m</strong> '
+      + 'para proteção dos dados de produtores rurais (LGPD art. 12).'
+      + '<div style="margin-top:5px;opacity:.55;font-size:10.5px;">Toque para fechar</div>';
+    d.onclick = function() { d.remove(); };
+    document.body.appendChild(d);
+  });
+})();
+</script>
+
+<script>
+/* ── PORTFÓLIO: preenche perfil do notificante nas investigações ── */
+(function() {
+  /* Distribuição realista para o contexto do SVO/DF:
+     Med. Vet. Privado (9) | Proprietário (8) | Med. Vet. Oficial (5)
+     Cidadão (3) | Funcionário/Prestador (1) | Med. Vet. Autônomo (1)
+     ATENÇÃO: investigacoes e charts são declarados com `const` no HTML —
+     NÃO ficam em window. Usar typeof para checar existência. */
+  var PERFIS = [
+    "Médico veterinário que atua no serviço privado",
+    "Proprietário ou responsável pelo cuidado com os animais",
+    "Médico veterinário que atua no serviço oficial",
+    "Médico veterinário que atua no serviço privado",
+    "Proprietário ou responsável pelo cuidado com os animais",
+    "Médico veterinário que atua no serviço privado",
+    "Médico veterinário que atua no serviço oficial",
+    "Proprietário ou responsável pelo cuidado com os animais",
+    "Cidadão",
+    "Médico veterinário que atua no serviço privado",
+    "Proprietário ou responsável pelo cuidado com os animais",
+    "Médico veterinário que atua no serviço oficial",
+    "Médico veterinário que atua no serviço privado",
+    "Proprietário ou responsável pelo cuidado com os animais",
+    "Cidadão",
+    "Médico veterinário que atua no serviço privado",
+    "Funcionário ou prestador de serviço no estabelecimento de criação animal",
+    "Médico veterinário que atua no serviço oficial",
+    "Proprietário ou responsável pelo cuidado com os animais",
+    "Médico veterinário que atua no serviço privado",
+    "Cidadão",
+    "Médico veterinário que atua no serviço oficial",
+    "Proprietário ou responsável pelo cuidado com os animais",
+    "Médico veterinário que atua no serviço privado",
+    "Proprietário ou responsável pelo cuidado com os animais",
+    "Médico veterinário autônomo",
+    "Médico veterinário que atua no serviço privado"
+  ];
+
+  function patchPerfil() {
+    try {
+      /* `investigacoes` é const global — acessível, mas NÃO em window */
+      if (typeof investigacoes === 'undefined' || !Array.isArray(investigacoes)) {
+        setTimeout(patchPerfil, 100); return;
+      }
+      investigacoes.forEach(function(inv, i) {
+        if (!inv.perfil) inv.perfil = PERFIS[i % PERFIS.length];
+      });
+      /* `charts` também é const global — checar com typeof, não window.charts */
+      if (typeof charts !== 'undefined' && charts.perfilNot &&
+          typeof computePerfilData === 'function' && typeof uc === 'function') {
+        var pd = computePerfilData(investigacoes);
+        uc(charts.perfilNot, pd.labels, pd.counts, BAR_COLOR_MAIN);
+      }
+    } catch(e) { setTimeout(patchPerfil, 200); }
+  }
+
+  window.addEventListener('load', patchPerfil);
+})();
+</script>
+</body>
+</html>
