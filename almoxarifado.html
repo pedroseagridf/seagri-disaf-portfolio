@@ -1638,6 +1638,7 @@ function _buildDemoInv() {
 }
 
 function _useDemoData() {
+  clearMatricula();          // always start at login screen in demo mode
   setConnDot('online');
   inv        = _buildDemoInv();
   servidores = DEMO_SERVIDORES;
