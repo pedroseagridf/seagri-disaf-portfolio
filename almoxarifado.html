@@ -5259,16 +5259,9 @@ window.addEventListener('load', function() {
 </script>
 
 <script>
-/* ── MODO PORTFÓLIO — somente visualização ─────────────────── */
+/* ── MODO PORTFÓLIO — PIN bypass + somente visualização ─────── */
+/* DEMO_SERVIDORES e dados sintéticos já configurados via PORTFOLIO_DEMO */
 (function() {
-  /* ── Anonimização de nomes ── */
-  var _nmap = {}, _nc = 0;
-  function _an(real) {
-    if (!real || /^Servidor\s/i.test(real)) return real;
-    if (!_nmap[real]) _nmap[real] = 'Servidor ' + String(++_nc).padStart(2, '0');
-    return _nmap[real];
-  }
-
   /* ── Toast somente-leitura ── */
   window._rdToast = function() {
     var t = document.createElement('div');
@@ -5303,177 +5296,12 @@ window.addEventListener('load', function() {
     }
   };
 
-  /* ── Pedidos de demonstração ── */
-  var DP = [
-    /* 1 — SRN Vigilância — Aguardando aprovação */
-    { id:'demo-p001', employee:'Servidor 01', team:'Equipe Alfa — Taguatinga',
-      teamType:'vigilancia', matricula:'Servidor 01', syndrome:'srn',
-      kits:['srn-1','srn-g'], mode:'kit',
-      activity:'Kit 1 — SRN: Colheita de Amostras · Materiais Gerais — SRN',
-      obs:'Investigação de mortalidade em aves — suspeita de Influenza Aviária',
-      date:'14/01/2025 08:10',
-      items:[
-        {id:'k1-caixa-termica',  qty:1, approved:null, approvedQty:0},
-        {id:'k1-gelox',          qty:2, approved:null, approvedQty:0},
-        {id:'k1-suabe-plastico', qty:8, approved:null, approvedQty:0},
-        {id:'k1-falcon-mem-srn', qty:27,approved:null, approvedQty:0},
-        {id:'gen-macacao-tyvek', qty:2, approved:null, approvedQty:0, sizeQtys:{M:1,G:1}},
-        {id:'gen-luva-proced',   qty:2, approved:null, approvedQty:0, sizeQtys:{M:2}}
-      ], status:'pending' },
-
-    /* 2 — SV Eliminação — Aguardando aprovação */
-    { id:'demo-p002', employee:'Servidor 02', team:'Equipe Beta — Planaltina',
-      teamType:'eliminacao', matricula:'Servidor 02', syndrome:'sv',
-      kits:['sv-2','sv-4','sv-g'], mode:'kit',
-      activity:'Kit 2 — SV: Necrópsia · Kit 4 — SV: Limpeza e Desinfecção · Materiais Gerais — SV',
-      obs:'Eliminação de foco de Síndrome Vesicular em suinocultura — 47 animais',
-      date:'16/01/2025 07:45',
-      items:[
-        {id:'k2-caixa-inox',     qty:1, approved:null, approvedQty:0},
-        {id:'k2-pinca',          qty:1, approved:null, approvedQty:0},
-        {id:'k2-punch',          qty:1, approved:null, approvedQty:0},
-        {id:'k4-virkon-200g',    qty:3, approved:null, approvedQty:0},
-        {id:'k4-balde',          qty:1, approved:null, approvedQty:0},
-        {id:'gen-macacao-tyvek', qty:3, approved:null, approvedQty:0, sizeQtys:{M:1,G:2}},
-        {id:'gen-bota-borracha', qty:2, approved:null, approvedQty:0, sizeQtys:{42:1,44:1}}
-      ], status:'pending' },
-
-    /* 3 — SRN Vigilância — Aprovado (pronto para saída) */
-    { id:'demo-p003', employee:'Servidor 03', team:'Equipe Gama — Brazlândia',
-      teamType:'vigilancia', matricula:'Servidor 03', syndrome:'srn',
-      kits:['srn-1','srn-g'], mode:'kit',
-      activity:'Kit 1 — SRN: Colheita de Amostras · Materiais Gerais — SRN',
-      obs:'Vigilância em propriedade com histórico de Doença de Newcastle',
-      date:'20/01/2025 09:00',
-      items:[
-        {id:'k1-caixa-termica',  qty:1, approved:true, approvedQty:1},
-        {id:'k1-suabe-plastico', qty:6, approved:true, approvedQty:6},
-        {id:'k1-falcon-mem-srn', qty:15,approved:true, approvedQty:15},
-        {id:'gen-macacao-tyvek', qty:2, approved:true, approvedQty:2, sizeQtys:{G:2}},
-        {id:'gen-luva-proced',   qty:2, approved:true, approvedQty:2, sizeQtys:{M:2}}
-      ], status:'approved', authorizedBy:'Coordenação', authorizedAt:'20/01/2025 09:20' },
-
-    /* 4 — SH Vigilância — Aprovado parcialmente */
-    { id:'demo-p004', employee:'Servidor 01', team:'Equipe Alfa — Sobradinho',
-      teamType:'vigilancia', matricula:'Servidor 01', syndrome:'sh',
-      kits:['sh-1','sh-g'], mode:'kit',
-      activity:'Kit 1 — SH · Materiais Gerais — SH',
-      obs:'Suspeita de Peste Suína Africana em criatório doméstico',
-      date:'22/01/2025 10:30',
-      items:[
-        {id:'k1-caixa-termica',    qty:1, approved:true,  approvedQty:1},
-        {id:'k1-falcon-15ml-sh',   qty:3, approved:true,  approvedQty:3},
-        {id:'k1-tubo-sem-anticoa', qty:6, approved:true,  approvedQty:6},
-        {id:'gen-macacao-tyvek',   qty:2, approved:false, approvedQty:0, sizeQtys:{M:1,G:1}},
-        {id:'gen-insensibilizador',qty:1, approved:true,  approvedQty:1}
-      ], status:'partial', authorizedBy:'Coordenação', authorizedAt:'22/01/2025 10:50' },
-
-    /* 5 — AQUA Vigilância — Em campo (saída registrada) */
-    { id:'demo-p005', employee:'Servidor 02', team:'Equipe Beta — PAD-DF',
-      teamType:'vigilancia', matricula:'Servidor 02', syndrome:'aqua',
-      kits:['aqua-1','aqua-g'], mode:'kit',
-      activity:'Kit 1 — AQUA · Materiais Gerais — AQUA',
-      obs:'Investigação de mortalidade em piscicultura comercial — TiLV suspeito',
-      date:'24/01/2025 11:00',
-      items:[
-        {id:'k1-caixa-termica', qty:1, approved:true, approvedQty:1},
-        {id:'k1-tubo-etanol',   qty:30,approved:true, approvedQty:30},
-        {id:'k1-eppendorf-aq',  qty:10,approved:true, approvedQty:10},
-        {id:'gen-lanterna',     qty:1, approved:true, approvedQty:1}
-      ], status:'saida', authorizedBy:'Coordenação', authorizedAt:'24/01/2025 11:15' }
-  ];
-
-  /* ── Saídas de demonstração ── */
-  var DT = [
-    /* 1 — Em campo: AQUA (corresponde a demo-p005) */
-    { id:'demo-t001', employee:'Servidor 02', team:'Equipe Beta — PAD-DF',
-      teamType:'vigilancia', authorizedBy:'Coordenação', authorizedAt:'24/01/2025 11:15',
-      fromPedido:'demo-p005',
-      activity:'Kit 1 — AQUA · Materiais Gerais — AQUA',
-      obs:'Investigação de mortalidade em piscicultura — TiLV suspeito',
-      date:'24/01/2025 11:15',
-      items:[
-        {id:'k1-caixa-termica', qty:1, reusable:true, returned:0},
-        {id:'k1-tubo-etanol',   qty:30,reusable:false,returned:0},
-        {id:'k1-eppendorf-aq',  qty:10,reusable:false,returned:0},
-        {id:'gen-lanterna',     qty:1, reusable:true, returned:0}
-      ], status:'active' },
-
-    /* 2 — Histórico: SRN Newcastle — Encerrado */
-    { id:'demo-t002', employee:'Servidor 03', team:'Equipe Gama — Ceilândia',
-      teamType:'vigilancia', authorizedBy:'Coordenação', authorizedAt:'08/01/2025 09:30',
-      activity:'Kit 1 — SRN: Colheita de Amostras · Materiais Gerais — SRN',
-      obs:'Investigação concluída — resultado negativo para IAAP e Newcastle',
-      date:'08/01/2025 09:30',
-      items:[
-        {id:'k1-caixa-termica',  qty:1, reusable:true, returned:1},
-        {id:'k1-gelox',          qty:2, reusable:false,returned:0},
-        {id:'k1-suabe-plastico', qty:10,reusable:false,returned:0},
-        {id:'k1-falcon-mem-srn', qty:27,reusable:false,returned:0},
-        {id:'gen-macacao-tyvek', qty:2, reusable:false,returned:0}
-      ], status:'encerrado' },
-
-    /* 3 — Histórico: SV Eliminação de Foco — Encerrado */
-    { id:'demo-t003', employee:'Servidor 01', team:'Equipe Alfa — Gama',
-      teamType:'eliminacao', authorizedBy:'Coordenação', authorizedAt:'15/12/2024 13:00',
-      activity:'Kit 2 — SV: Necrópsia · Kit 4 — SV: Limpeza e Desinfecção · Materiais Gerais — SV',
-      obs:'Eliminação concluída — 52 suínos sacrificados · Foco encerrado com desinfecção terminal',
-      date:'15/12/2024 13:00',
-      items:[
-        {id:'k2-caixa-inox',    qty:1, reusable:true, returned:1},
-        {id:'k2-pinca',         qty:1, reusable:true, returned:1},
-        {id:'k4-virkon-200g',   qty:2, reusable:false,returned:0},
-        {id:'gen-macacao-tyvek',qty:3, reusable:false,returned:0},
-        {id:'gen-bota-borracha',qty:2, reusable:true, returned:2}
-      ], status:'encerrado' },
-
-    /* 4 — Histórico: Trânsito BR-080 — Devolução confirmada */
-    { id:'demo-t004', employee:'Servidor 04', team:'Equipe Delta — Brazlândia (BR-080)',
-      teamType:'transito', authorizedBy:'Coordenação', authorizedAt:'02/01/2025 06:45',
-      activity:'Materiais Gerais de Trânsito · Kit Trânsito — SRN',
-      obs:'Fiscalização no ponto de trânsito — 18 veículos vistoriados · 3 GTAs inspecionadas',
-      date:'02/01/2025 06:45',
-      items:[
-        {id:'tran-coletes',     qty:4, reusable:true, returned:4},
-        {id:'tran-cones',       qty:6, reusable:true, returned:6},
-        {id:'gen-luva-proced',  qty:2, reusable:false,returned:0},
-        {id:'gen-macacao-tyvek',qty:2, reusable:false,returned:0}
-      ], status:'dev-done' },
-
-    /* 5 — Histórico: SH Vigilância — Encerrado */
-    { id:'demo-t005', employee:'Servidor 02', team:'Equipe Beta — Sobradinho II',
-      teamType:'vigilancia', authorizedBy:'Coordenação', authorizedAt:'20/11/2024 09:00',
-      activity:'Kit 1 — SH · Materiais Gerais — SH',
-      obs:'Vigilância preventiva — sem alterações clínicas compatíveis com PSA',
-      date:'20/11/2024 09:00',
-      items:[
-        {id:'k1-caixa-termica',  qty:1, reusable:true, returned:1},
-        {id:'k1-falcon-15ml-sh', qty:3, reusable:false,returned:0},
-        {id:'gen-macacao-tyvek', qty:2, reusable:false,returned:0},
-        {id:'gen-lanterna',      qty:1, reusable:true, returned:1}
-      ], status:'encerrado' }
-  ];
-
-  /* ── 4. Envolve completeStartup — roda logo após Firebase carregar ── */
+  /* ── 4. Envolve completeStartup — bloqueia escritas após startup ── */
   var _origCS = window.completeStartup;
   window.completeStartup = function() {
     _origCS.apply(this, arguments);
 
-    /* Anonimizar servidores */
-    if (Array.isArray(servidores)) servidores.forEach(function(s) { s.nome = _an(s.nome); });
-
-    /* Injetar pedidos e saídas demo (apenas uma vez) */
-    if (!pedidos.some(function(p) { return String(p.id).indexOf('demo-') === 0; })) {
-      DP.forEach(function(p) { pedidos.push(p); });
-      DT.forEach(function(t) { trips.push(t); });
-    }
-
-    /* Preencher DI com quantidades se ainda zero */
-    if (Array.isArray(DI)) DI.forEach(function(item) {
-      if (!item.qty || item.qty === 0) item.qty = item.reusable ? 4 : 30;
-    });
-
-    /* ── Modo somente-leitura: bloquear todas as escritas ── */
+    /* Modo somente-leitura: bloquear todas as escritas */
     ['saveInv','saveTrips','savePedidos','saveServidores','_fbWrite','savePin'].forEach(function(fn) {
       if (typeof window[fn] === 'function') window[fn] = function() {};
     });
@@ -5482,8 +5310,6 @@ window.addEventListener('load', function() {
     window.confirmDeletePedido   = window._rdToast;
     window.deleteTrip            = window._rdToast;
     window.confirmRet            = window._rdToast;
-
-    render();
   };
 })();
 </script>
