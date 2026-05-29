@@ -1535,6 +1535,120 @@ const CATALOG_TRANSIT = [
 ];
 
 // ═══════════════════════════════════════════════════
+// PORTFOLIO DEMO MODE — LGPD art. 5º XI / art. 12
+// Substitui Firebase por dados sintéticos para que
+// nenhum nome real de servidor seja exposto no portfólio.
+// Para restaurar o sistema ao vivo: PORTFOLIO_DEMO = false
+// ═══════════════════════════════════════════════════
+const PORTFOLIO_DEMO = true;
+
+function _demoPin(p) {
+  var h = 0;
+  for (var i = 0; i < p.length; i++) h = (h * 31 + p.charCodeAt(i)) & 0xffffffff;
+  return h.toString(16);
+}
+
+var DEMO_SERVIDORES = [
+  {id:'d1', nome:'Ana Figueiredo',  matricula:'210312', pin:_demoPin('1234')},
+  {id:'d2', nome:'Bruno Tavares',   matricula:'198847', pin:_demoPin('1234')},
+  {id:'d3', nome:'Carla Mendes',    matricula:'234561', pin:_demoPin('1234')},
+  {id:'d4', nome:'Diego Almeida',   matricula:'211009', pin:_demoPin('1234')},
+  {id:'d5', nome:'Elena Sousa',     matricula:'220345', pin:_demoPin('1234')},
+];
+
+var DEMO_PEDIDOS = [
+  {id:'p1', employee:'Ana Figueiredo — 210312', team:'V210312', teamType:'sv',
+   matricula:'Ana Figueiredo — 210312', syndrome:'sv', mode:'kit',
+   activity:'Kit 1 — SV + Kit 2 — SV + Kit 3 — SV + Kit 4 — SV', obs:'', date:'28/05/2026 08:14',
+   confirmedKits:[{sas:'sv', actNames:['Kit 1 — SV','Kit 2 — SV','Kit 3 — SV','Kit 4 — SV']}],
+   items:[{id:'k1-caixa-termica',qty:1},{id:'k1-gelox',qty:2},{id:'k1-caneta-cd',qty:1},
+          {id:'gen-macacao-tyvek',qty:1,sizeQtys:{'M':1}},{id:'gen-luva-proced',qty:1,sizeQtys:{'M':1}},
+          {id:'gen-mascara-pff2',qty:1},{id:'gen-propes-kit',qty:1}],
+   status:'approved'},
+  {id:'p2', employee:'Bruno Tavares — 198847', team:'V198847', teamType:'sh',
+   matricula:'Bruno Tavares — 198847', syndrome:'sh', mode:'kit',
+   activity:'Kit 1 — SH + Kit 3 — SH', obs:'Suspeita de Newcastle', date:'27/05/2026 14:32',
+   confirmedKits:[{sas:'sh', actNames:['Kit 1 — SH','Kit 3 — SH']}],
+   items:[{id:'k1-caixa-termica',qty:1},{id:'k1-caneta-cd',qty:1},
+          {id:'k3-saco-bio',qty:5},{id:'k3-saco-comum',qty:5}],
+   status:'pending'},
+  {id:'p3', employee:'Carla Mendes — 234561', team:'V234561', teamType:'sv',
+   matricula:'Carla Mendes — 234561', syndrome:'sv', mode:'avulso',
+   activity:'Itens avulsos', obs:'Reposição de EPIs', date:'26/05/2026 11:05',
+   items:[{id:'gen-macacao-tyvek',qty:2,sizeQtys:{'G':1,'GG':1}},
+          {id:'gen-luva-proced',qty:2,sizeQtys:{'M':2}},{id:'gen-propes-kit',qty:2}],
+   status:'partial'},
+  {id:'p4', employee:'Diego Almeida — 211009', team:'V211009', teamType:'srn',
+   matricula:'Diego Almeida — 211009', syndrome:'srn', mode:'kit',
+   activity:'Kit 1 — SRN + Kit 3 — SRN + Kit 4 — SRN', obs:'', date:'25/05/2026 09:00',
+   confirmedKits:[{sas:'srn', actNames:['Kit 1 — SRN','Kit 3 — SRN','Kit 4 — SRN']}],
+   items:[{id:'k1-caixa-termica',qty:1},{id:'k1-gelox',qty:2},{id:'k1-falcon-mem-srn',qty:27},
+          {id:'k3-saco-bio',qty:5},{id:'k3-saco-comum',qty:5},{id:'k4-balde',qty:1},{id:'k4-virkon-200g',qty:1}],
+   status:'approved'},
+];
+
+var DEMO_TRIPS = [
+  {id:'t1', employee:'Ana Figueiredo — 210312', team:'V210312', teamType:'sv',
+   authorizedBy:'Coordenação DISAF', authorizedAt:'28/05/2026 08:45',
+   activity:'Kit 1 — SV + Kit 2 — SV', obs:'', date:'28/05/2026 08:45',
+   items:[{id:'k1-caixa-termica',qty:1,approved:true},{id:'k1-gelox',qty:2,approved:true},
+          {id:'k1-caneta-cd',qty:1,approved:true},{id:'k1-borrifador',qty:1,approved:true}]},
+  {id:'t2', employee:'Diego Almeida — 211009', team:'V211009', teamType:'srn',
+   authorizedBy:'Coordenação DISAF', authorizedAt:'25/05/2026 09:30',
+   activity:'Kit 1 — SRN + Kit 3 — SRN', obs:'Caso suspeito de raiva', date:'25/05/2026 09:30',
+   items:[{id:'k1-caixa-termica',qty:1,approved:true},{id:'k1-gelox',qty:2,approved:true},
+          {id:'k1-falcon-mem-srn',qty:27,approved:true},{id:'k3-saco-bio',qty:5,approved:true},
+          {id:'k3-saco-comum',qty:5,approved:true}]},
+  {id:'t3', employee:'Elena Sousa — 220345', team:'V220345', teamType:'sv',
+   authorizedBy:'Coordenação DISAF', authorizedAt:'22/05/2026 10:15',
+   activity:'Itens avulsos', obs:'', date:'22/05/2026 10:15',
+   items:[{id:'gen-macacao-tyvek',qty:1,approved:true},{id:'gen-luva-proced',qty:1,approved:true},
+          {id:'gen-mascara-pff2',qty:1,approved:true},{id:'gen-propes-kit',qty:1,approved:true}]},
+];
+
+function _buildDemoInv() {
+  var di = clone(DI);
+  var qts = {
+    'k1-caixa-termica':8,'k1-gelox':24,'k1-caneta-cd':15,'k1-borrifador':6,
+    'k1-suabe-plastico':10,'k1-estante-tubos':4,'k1-grade-tubos':3,
+    'k1-falcon-mem-srn':180,'k1-falcon-vallee':20,'k1-falcon-mem-sv':20,
+    'k1-eppendorf-2ml':8,'k1-seringa-1ml':5,'k1-seringa-10ml':5,
+    'k2-caixa-inox':5,'k2-pinca':6,'k2-tesoura-cir':5,'k2-tesoura-necrop':3,
+    'k2-faca':4,'k2-lamina-bisturi':20,'k2-punch':2,'k2-cabo-bisturi':3,
+    'k3-saco-bio':50,'k3-saco-comum':60,'k3-ziplock-p':30,'k3-ziplock-m':25,
+    'k4-balde':4,'k4-sabao':8,'k4-virkon-200g':12,'k4-esponja':10,'k4-papel-toalha':5,
+    'gen-macacao-tyvek':18,'gen-macacao-brim':8,
+    'gen-luva-proced':20,'gen-luva-borracha':10,
+    'gen-mascara-pff2':18,'gen-propes-kit':14,
+    'gen-bota-borracha':6,'gen-prancheta':8,'gen-lanterna':5,
+    'gen-lona':4,'gen-placa-inter':3,'gen-protetor-solar':10,'gen-touca':30,
+    'gen-fita-crepe':8,'gen-descarpack':15,
+  };
+  var fld = {
+    'k1-caixa-termica':2,'k1-borrifador':2,'k1-estante-tubos':1,
+    'k2-caixa-inox':1,'k2-pinca':1,'k2-tesoura-cir':1,
+    'gen-macacao-brim':2,'gen-luva-borracha':3,'gen-bota-borracha':2,
+    'gen-prancheta':2,'gen-lanterna':2,'gen-lona':1,
+  };
+  di.forEach(function(item) {
+    if (qts[item.id] !== undefined) item.qty   = qts[item.id];
+    if (fld[item.id] !== undefined) item.field = fld[item.id];
+  });
+  return di;
+}
+
+function _useDemoData() {
+  setConnDot('online');
+  inv        = _buildDemoInv();
+  servidores = DEMO_SERVIDORES;
+  pedidos    = DEMO_PEDIDOS;
+  trips      = DEMO_TRIPS;
+  _pinCache  = _demoPin('0000');
+  syncCatalog();
+  completeStartup();
+}
+
+// ═══════════════════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════════════════
 let inv = [], trips = [], pedidos = [], servidores = [], cv = 'pedidos';
@@ -1616,6 +1730,7 @@ function clearDraft() {
 
 var _ourWrite = false;
 function _fbWrite(path, data) {
+  if (PORTFOLIO_DEMO) return; // no writes in demo mode
   _ourWrite = true;
   fbSet(path, data).then(function(){ setTimeout(function(){ _ourWrite = false; }, 2000); })
     .catch(function(){ _ourWrite = false; });
@@ -1646,7 +1761,7 @@ function pinHash(p) {
 }
 var _pinCache = '';
 function getPin()    { return _pinCache; }
-function savePin(p)  { _pinCache = pinHash(p); fbSet('config/pin', _pinCache); }
+function savePin(p)  { _pinCache = pinHash(p); if (!PORTFOLIO_DEMO) fbSet('config/pin', _pinCache); }
 function checkPin(p) { return pinHash(p) === _pinCache; }
 
 // ── Install / welcome helpers ─────────────────────
@@ -1798,7 +1913,7 @@ function _useLocalStorage() {
 function isMobile() {
   return /iphone|ipad|ipod|android/i.test(navigator.userAgent);
 }
-function startup() { initFirebase(); }
+function startup() { if (PORTFOLIO_DEMO) { _useDemoData(); return; } initFirebase(); }
 
 
 function completeStartup() {
@@ -1841,6 +1956,7 @@ function _renderLoginScreen(errorMsg) {
     + items
     + '</div>'
     + (errorMsg ? '<div style="color:#fca5a5;font-size:13px;margin-top:12px;">' + errorMsg + '</div>' : '')
+    + (PORTFOLIO_DEMO ? '<div style="margin-top:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:10px 14px;font-size:12px;color:rgba(255,255,255,.75);text-align:center;line-height:1.6;">🎭 <strong>Modo Demo</strong> — dados sintéticos (LGPD)<br>PIN servidor: <strong>1234</strong> · PIN coordenação: <strong>0000</strong></div>' : '')
     + '<div style="margin-top:24px;">'
     + '<button onclick="loginAsCoord()" style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:100px;color:rgba(255,255,255,.7);font-family:var(--font);font-size:13px;font-weight:500;padding:9px 22px;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;">🔒 Sou da Coordenação</button>'
     + '</div>'
