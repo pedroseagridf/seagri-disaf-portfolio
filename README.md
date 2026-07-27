@@ -10,6 +10,7 @@ Dashboards de vigilância sanitária animal, trânsito agropecuário e gestão a
 
 | Dashboard | Descrição | Tecnologias |
 |-----------|-----------|-------------|
+| ⭐ [Observatório de Inteligência](observatorio.html) | Plataforma de inteligência territorial: 8+ bases integradas (propriedades, GTA, rebanho, vacinação, SISBRAVET, autos, DIFIT, revendas, UCs) em um mapa único com 33 filtros, mapas de calor e roteiro de campo; ETL em Python com 2.700+ testes | Python, ETL, Leaflet, GIS, pytest |
 | [GTA Dashboard](gta-dashboard.html) | Análise de GTAs emitidas no DF por espécie, região e período | Chart.js, Leaflet, SheetJS |
 | [REB Dashboard](reb-dashboard.html) | Mapa interativo do rebanho do DF por RA e espécie | Leaflet, Chart.js |
 | [GTA Interestadual](gta-interestadual.html) | GTAs de outros estados com destino ao DF (2023–2026) + painel IA | Chart.js, SheetJS |

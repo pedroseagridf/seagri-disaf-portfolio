@@ -1,0 +1,30 @@
+{
+ "escopo": "Observatório de Inteligência — versão pública",
+ "tecnica": "substituição determinística campo-a-campo + ruído de coordenadas ±0.008°",
+ "arquivos": {
+  "propriedades.json": "sanitizado (2142 KB)",
+  "gta_flows.json": "sanitizado (13309 KB)",
+  "gta_flows_2025.json": "sanitizado (14290 KB)",
+  "gta_recebidas.json": "sanitizado (2865 KB)",
+  "gta_recebidas_2025.json": "sanitizado (4330 KB)",
+  "declaracao_rebanho.json": "sanitizado (298 KB)",
+  "fiscalizacoes.json": "sanitizado (4447 KB)",
+  "estabelecimentos.json": "sanitizado (36 KB)",
+  "lojas.json": "sanitizado (12 KB)",
+  "difit.json": "sanitizado (2417 KB)",
+  "autos.json": "sanitizado (2853 KB)",
+  "sisbravet.json": "sanitizado (402 KB)",
+  "eventos.json": "sanitizado (34 KB)",
+  "rebanho_por_propriedade.json": "sanitizado (3922 KB)",
+  "vacinacao.json": "sanitizado (2968 KB)"
+ },
+ "ground_truth_counts": {
+  "names": 27454,
+  "docs": 1369,
+  "phones": 7815,
+  "plates": 9559,
+  "ids": 67985,
+  "emails": 3,
+  "addrs": 764
+ }
+}
